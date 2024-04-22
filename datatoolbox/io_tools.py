@@ -37,7 +37,7 @@ SP_ARG = 3
 TI_ARG = 2
 DT_ARG = 4
 
-from datatoolbox.tools.excel import ExcelReader
+from datatoolbox.tools.excel import Excel_Reader
 
 #%% Functions
 

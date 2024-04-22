@@ -10,7 +10,6 @@ from collections import defaultdict
 import datatoolbox as dt
 from datatoolbox import config
 from datatoolbox.data_structures import Datatable
-#from datatoolbox.util import isUnit, identifyCountry
 from datatoolbox.tools.pandas import yearsColumnsOnly
 from datatoolbox import mapping
 #from collections import defaultdict

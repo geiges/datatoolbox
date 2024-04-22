@@ -7,7 +7,7 @@ Created on Thu May 28 19:56:03 2020
 """
 import copy
 import datatoolbox as dt
-
+import pandas as pd
 from util_for_testing import df, df2, sourceMeta
  
 dt.admin.switch_database_to_testing()
@@ -97,7 +97,39 @@ def test_table_logging():
     import shutil
     shutil.rmtree('data')
     
+def test_index_operations():
+    
+    table = dt.getTable('Numbers|Ones__Historic__Numbers_2020')
+    
+    mi_table =table.to_multi_index_dataframe()
+    
+    # check index is multiindex
+    # check that all meta data levels are in index
+    assert isinstance(mi_table.index, pd.MultiIndex)
+    assert mi_table.index.names == ['region', 'category', 'entity', 'pathway', 'scenario', 'source', 'unit', 'variable']
+    
+    
+    si_table = mi_table.squeeze_index_to_attrs()
+    
+    # check that back-converted table is equivalent to the original table
+    assert si_table.equals(table)
+    
+def test_selected_meta_to_index():
+    table = dt.getTable('Numbers|Ones__Historic__Numbers_2020')
+    
+    mi_table =table.to_multi_index_dataframe(meta_keys = ['variable','pathway', 'source','unit'])
+    
+    # check index is multiindex
+    # check that all meta data levels are in index
+    assert isinstance(mi_table.index, pd.MultiIndex)
+    assert mi_table.index.names == ['region', 'variable','pathway', 'source','unit']
+    
+    
+    
 if __name__ == '__main__':
+    
+    test_index_operations()
+    
     test_commit_new_table()
     test_validate_ID()
     test_update_value_table()

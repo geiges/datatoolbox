@@ -16,7 +16,7 @@ import numpy as np
 import pandas as pd
 from datatoolbox import config
 from datatoolbox import naming_convention
-#import pandas_indexing as pix
+import pandas_indexing as pix
 
 if config.DEBUG:
     print('Core import in {:2.4f} seconds'.format(time.time() - tt))
@@ -25,6 +25,118 @@ if config.DEBUG:
 tt = time.time()
 import pint
 
+from copy import copy
+from treelib import Node, Tree
+
+#%% Aggregator class
+class Aggregator():
+    
+    def __init__(self):
+        
+        self.tree = None
+        
+    def __str__(self):
+        return self.tree.__str__()
+     
+    def _dict2tree(self, relation:dict):
+        
+        trees = list()
+        for source, target in relation.items():
+            
+            tree = Tree()
+            root = tree.create_node(source, source)
+            
+            if isinstance(target, list):
+                
+                for target_node in target:
+                    tree.create_node(target_node, target_node, parent = root)
+            
+            else:
+                tree.create_node(target, target, parent = root)
+                
+            trees.append(tree)
+            
+        return trees
+            
+    def _add2tree(self, tree2add):
+        
+       
+            
+       if self.tree is None:
+           
+           self.tree = tree2add
+           
+       else:
+           
+           # check if root in existing tree
+           
+           if tree2add.root in self.tree:
+               
+               # new tree is child of existing tree
+               
+               
+               for node in tree2add.children(tree2add.root):
+                   
+                   sub_tree = tree2add.subtree(node.tag)
+                   self.tree.paste(tree2add.root, sub_tree)
+                   
+               
+           elif self.tree.root in tree2add:
+                   
+               # new tree is parent of existing tree
+               
+               old_tree = copy(self.tree)
+               
+               self.tree = tree2add
+               
+               for node in old_tree.children(old_tree.root):
+                   sub_tree = old_tree.subtree(node.tag)
+                   self.tree.paste(old_tree.root, sub_tree)
+                   
+           else:
+               raise(Exception('No connecting node found'))
+        
+    def add_relations(self, relations : dict):
+        
+        trees = self._dict2tree(relations)
+        
+        for tree in trees:
+            self._add2tree(tree)
+    
+    
+    def _leave_to_dict(self, nid, mappings):
+        
+        self.tree.subtree(nid).to_dict()
+        
+        subtree = self.tree.children(nid)
+        if len(subtree)>0:
+            
+            mapping = {nid: []}
+            for node in self.tree.children(nid):
+                
+                self._leave_to_dict(node.identifier, mappings)
+                mapping[nid].append(node.identifier)
+                
+            mappings.append(mapping)
+            return mappings
+            
+            
+        else:
+            return mappings
+        
+        
+            
+        
+    def bottom_up_aggregations(self):
+        
+        root = self.tree.root
+        
+        mappings = list()
+        
+        self._leave_to_dict(root, mappings)
+        
+        return mappings
+    
 #%% Pint unit handling
 gases = {
     "CO2eq": "carbon_dioxide_equivalent",
@@ -76,7 +188,7 @@ def slim_index(df):
         resulting dataframe with squeezed index and filled meta.
 
     """
-    import pix
+    
     levels_to_squeeze  = [l.name  for l in df.index.levels if len(pix.projectlevel(df.index, l.name).unique()) == 1]
     level_values = [l[0] for l in df.index.levels if l.name in levels_to_squeeze]
     
@@ -105,7 +217,7 @@ def blow_index(df, levels_to_add = None):
 
 
     """
-    import pix
+   
     #check that values are str
     idx_meta = {x : y for x,y in df.meta.items() if isinstance(y, (int, float, str))}
     
@@ -480,12 +592,7 @@ def conversionFactor(unitFrom, unitTo, context=None):
         context = "AR4GWP100"
     if context is None:
         return getUnit(unitFrom).to(getUnit(unitTo)).m
-    # elif context == 'GWPAR4':
 
-    #     return _AR4_conversionFactor(unitFrom, unitTo)
-
-    # else:
-    #     raise (BaseException('unkown context'))
     else:   
         with ur.context(context) as urc:
             factor =getUnit(unitFrom, ur=urc).to(getUnit(unitTo, ur=urc))
@@ -501,7 +608,7 @@ def _findGases(string, candidateList):
     return hits
 
 
-#%%
+
 def get_dimension_extend(table_iterable, dimensions):
     """
     This functions assesses the the unique extend for various dimensions

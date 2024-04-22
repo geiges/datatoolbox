@@ -35,7 +35,7 @@ class Datatable(pd.DataFrame):
 
     _metadata = ['meta', 'ID', 'attrs']
 
-    #%% magicc methods
+    # magicc methods
     def __init__(self, *args, **kwargs):
 
         # pop meta out of kwargs since pandas is not expecting it
@@ -293,7 +293,7 @@ class Datatable(pd.DataFrame):
        outStr += super(Datatable, self)._repr_html_()
        return outStr
 
-    #%% private methods
+    # private methods
     @property
     def _constructor(self):
         return Datatable
@@ -309,7 +309,16 @@ class Datatable(pd.DataFrame):
     def _update_meta(self):
         self.meta = core._update_meta(self.meta)
 
-    #%% public methods
+    # public methods
+    
+    def add(self, other, **kwargs):
+        
+        table = Datatable(
+            super(Datatable, self).add(other, **kwargs)
+            )
+            
+        table.meta.update(self.meta)
+        return table
     
     def aggregate_region(self, mapping, skipna=False):
         """
@@ -703,9 +712,25 @@ class Datatable(pd.DataFrame):
         
         return self.to_pyam(**kwargs)
         
+    def squeeze_index_to_attrs(self):
+        """
+        Does move all unique index  levels to attrs.
+
+        Returns
+        -------
+        Datatable
+            Datatable with only index levels that are non-unique. All other levels are in
+            attrs.
+            This operation can be reversed with table.to_multi_index_dataframe()
+
+        """
+        
+        return core.slim_index(self)
+        
     def to_multi_index_dataframe(self, 
+                            meta_keys = None,
                             exclude_meta =['ID', 'creator', 'source_name','source_year'],
-                            use_index_names = None):
+                            ):
         """
         Return a new datatable with a mult-index that has all meta data assigned
         
@@ -722,10 +747,10 @@ class Datatable(pd.DataFrame):
  
         from pandas_indexing import assignlevel
         
-        if use_index_names is None:
+        if meta_keys is None:
             meta_for_index = {x: self.meta[x] for x in sorted(self.meta.keys()) if not x in exclude_meta}
         else:
-            meta_for_index = {x: self.meta[x] for x in sorted(use_index_names) if x!='region' }
+            meta_for_index = {x: self.meta[x] for x in sorted(meta_keys) if x!='region' }
         
         return assignlevel(self.copy(), **meta_for_index)
 
