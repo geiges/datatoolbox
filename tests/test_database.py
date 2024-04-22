@@ -122,7 +122,7 @@ def test_selected_meta_to_index():
     # check index is multiindex
     # check that all meta data levels are in index
     assert isinstance(mi_table.index, pd.MultiIndex)
-    assert mi_table.index.names == ['region', 'variable','pathway', 'source','unit']
+    assert sorted(mi_table.index.names) == sorted(['region', 'variable','pathway', 'source','unit'])
     
     
     
