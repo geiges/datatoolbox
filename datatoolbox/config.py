@@ -111,24 +111,25 @@ else:
 
     TEST_ENV = False
 
+AVAILABLE_XARRAY = True
+AVAILABLE_DOCX = True
+# try:
+#     import xarray as xr
 
-try:
-    import xarray as xr
+#     AVAILABLE_XARRAY = True
+# except:
 
-    AVAILABLE_XARRAY = True
-except:
+#     AVAILABLE_XARRAY = False
+#     if DEBUG:
+#         print('xarray not available: Use "pip install xarray" to install')
+# try:
+#     import docx
 
-    AVAILABLE_XARRAY = False
-    if DEBUG:
-        print('xarray not available: Use "pip install xarray" to install')
-try:
-    import docx
-
-    AVAILABLE_DOCX = True
-except:
-    AVAILABLE_DOCX = False
-    if DEBUG:
-        print('python-docx not available: Use "pip install python-docx" to install')
+#     AVAILABLE_DOCX = True
+# except:
+#     AVAILABLE_DOCX = False
+#     if DEBUG:
+#         print('python-docx not available: Use "pip install python-docx" to install')
 
 
 META_DECLARATION = '### META ###\n'

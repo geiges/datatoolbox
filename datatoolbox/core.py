@@ -22,18 +22,45 @@ if config.DEBUG:
     print('Core import in {:2.4f} seconds'.format(time.time() - tt))
 
 
-tt = time.time()
+
 import pint
 
 from copy import copy
 from treelib import Node, Tree
 
+from colorama import init as colorama_init
+from colorama import Fore
+from colorama import Style
+
+colorama_init()
+
+def colored_string(string,color):
+    
+    color_mapping = {
+        'r' : Fore.RED,
+        'y' : Fore.LIGHTYELLOW_EX,
+        'g' : Fore.GREEN
+        }
+    return f"{color_mapping[color]}{string}{Style.RESET_ALL}"
+    
 #%% Aggregator class
 class Aggregator():
     
     def __init__(self):
         
         self.tree = None
+        
+        class bc:
+            HEADER = '\033[95m'
+            OKBLUE = '\033[94m'
+            OKCYAN = '\033[96m'
+            OKGREEN = '\033[92m'
+            WARNING = '\033[93m'
+            FAIL = '\033[91m'
+            ENDC = '\033[0m'
+            BOLD = '\033[1m'
+            UNDERLINE = '\033[4m'
+
         
     def __str__(self):
         return self.tree.__str__()
@@ -134,9 +161,30 @@ class Aggregator():
         mappings = list()
         
         self._leave_to_dict(root, mappings)
-        
+        	
         return mappings
     
+    # def show_availability_data(self, wdf, index_name):
+    #     #%%
+    #     wdf = all_data.copy().loc[pix.isin(entity='Emissions|CO2', region='POL')]
+        
+    #     string_lines = self.__str__()
+    #     new_string_lines = list()
+    #     for line in string_lines.split('\n'):
+    #         sel_str = line.split('──')[-1].strip()
+    #         data = wdf.loc[pix.isin(**{index_name: sel_str})]
+            
+    #         if len(data) == 0 or (data.isnull().all(axis=1).all()):
+    #             new_string_lines.append(colored_string(line, color='r'))
+    #         elif data.isnull().any(axis=1).any():
+    #             new_string_lines.append(colored_string(line, color='y'))
+                
+    #         else:
+    #             new_string_lines.append(colored_string(line, color='g'))
+                
+    #     new_string_lines = '\n'.join(new_string_lines)
+    #     print(new_string_lines)
+                
 #%% Pint unit handling
 gases = {
     "CO2eq": "carbon_dioxide_equivalent",
@@ -144,6 +192,8 @@ gases = {
     "NO2": "NO2",
     'PM25': 'PM25',
 }
+
+tt_pint = time.time()
 from openscm_units import unit_registry as ur
 
 # self.ur = self_ur
@@ -166,7 +216,7 @@ except pint.errors.DefinitionSyntaxError:
 import pint
 
 if config.DEBUG:
-    print('pint unit handling initialised in core in {:2.4f} seconds'.format(time.time() - tt))
+    print('pint unit handling initialised in core in {:2.4f} seconds'.format(time.time() - tt_pint))
 
 
 
