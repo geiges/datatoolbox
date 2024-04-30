@@ -533,49 +533,8 @@ class Excel_Reader():
         if OS == 'Linux':
             os.system('libreoffice ' + self.filename)
         elif OS == 'Darwin':
-            os.system('open -a "Microsoft Excel" ' + filename)
+            os.system('open -a "Microsoft Excel" ' + self.filename)
 #%%
-filename= '/Users/andreasgeiges/Documents/python/ca_data_management/data/UNFCCC_CRF/UNFCCC_CRF_2023/AUT/AUT_2023_1990_07042023_154105.xlsx'
-reader = Excel_Reader(filename)
-
-test_config =    {
-        "xlsx_layout": {  # pandas parameters
-            "sheet_name": "Table1s1",
-            "header": 4,
-            "index_col": 0,
-        },
-        'data_layout': 
-            {'column_names' : ['entity'],
-             'index_names' : ['category']},
-        "column_mapping": {
-            "CO2": "Emissions|CO2(reported)",
-            "CH4": "Emissions|CH4(reported)",
-            "N2O": "Emissions|N2O(reported)",
-        },
-        "index_mapping": {
-            "Total Energy" : "IPC1",
-            "a.  Public electricity and heat production": "IPC1|Fuel_combustion|Energy_industries|Public electricity and heat production",
-            "b.  Petroleum refining": "IPC1|Fuel_combustion|Energy_industries|Petroleum refining",
-            "c.  Manufacture of solid fuels and other energy industries": "IPC1|Fuel_combustion|Energy_industries|Manufacture of solid fuels and other energy industries",
-            "a.  Iron and steel": "IPC1|Fuel_combustion|Manufacturing&construction|Iron and steel",
-            "b.  Non-ferrous metals": "IPC1|Fuel_combustion|Manufacturing&construction|Non-ferrous metals",
-            "c.  Chemicals": "IPC1|Fuel_combustion|Manufacturing&construction|Chemicals",
-            "a.  Domestic aviation": "IPC1|Fuel_combustion|Transport|Domestic aviation",
-            "b.  Road transportation": "IPC1|Fuel_combustion|Transport|Road transportation",
-            "c.  Railways": "IPC1|Fuel_combustion|Transport|Railways",
-            "d.  Domestic navigation": "IPC1|Fuel_combustion|Transport|Domestic navigation",
-            "e.  Other transportation": "IPC1|Fuel_combustion|Transport|Other transportation",
-        },
-        'units' : {
-             "Emissions|CO2(reported)" : "kt CO2",
-             "Emissions|CH4(reported)" : "kt CH4",
-             "Emissions|N2O(reported)" : "kt N2O"
-             },
-        "meta": {
-                 'scenario' : 'Historic|UNFCCC_reported',
-                 'source' : 'UNFCCC_2023'},
-    }
-df = reader.extract_data(**test_config)
 
 
 #%%
