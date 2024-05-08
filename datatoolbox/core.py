@@ -8,7 +8,7 @@ in various locations and tools.
 """
 
 import time
-tt = time.time()
+
 
 import re
 
@@ -17,107 +17,93 @@ import pandas as pd
 from datatoolbox import config
 from datatoolbox import naming_convention
 import pandas_indexing as pix
-
-if config.DEBUG:
-    print('Core import in {:2.4f} seconds'.format(time.time() - tt))
-
-
-
 import pint
 
 from copy import copy
-from treelib import Node, Tree
+from treelib import Tree
+from openscm_units import unit_registry as ur
 
-    
-#%% Aggregator class
-class Aggregator():
+
+tt = time.time()
+if config.DEBUG:
+    print("Core import in {:2.4f} seconds".format(time.time() - tt))
+
+
+# %% Aggregator class
+class Aggregator:
     """
-    This class is used to support aggregation of data according a constructed 
+    This class is used to support aggregation of data according a constructed
     hierachical tree.
     The tree is constructe by added multiple mapping dictionaries with overlapping
     leaves.
     """
-    def __init__(self):
-        
-        self.tree = None
-        
-        class bc:
-            HEADER = '\033[95m'
-            OKBLUE = '\033[94m'
-            OKCYAN = '\033[96m'
-            OKGREEN = '\033[92m'
-            WARNING = '\033[93m'
-            FAIL = '\033[91m'
-            ENDC = '\033[0m'
-            BOLD = '\033[1m'
-            UNDERLINE = '\033[4m'
 
-        
+    def __init__(self):
+        self.tree = None
+
+        class bc:
+            HEADER = "\033[95m"
+            OKBLUE = "\033[94m"
+            OKCYAN = "\033[96m"
+            OKGREEN = "\033[92m"
+            WARNING = "\033[93m"
+            FAIL = "\033[91m"
+            ENDC = "\033[0m"
+            BOLD = "\033[1m"
+            UNDERLINE = "\033[4m"
+
     def __str__(self):
         return self.tree.__str__()
-     
-    def _dict2tree(self, relation:dict):
-        
+
+    def _dict2tree(self, relation: dict):
         trees = list()
         for source, target in relation.items():
-            
             tree = Tree()
             root = tree.create_node(source, source)
-            
+
             if isinstance(target, list):
-                
                 for target_node in target:
-                    tree.create_node(target_node, target_node, parent = root)
-            
+                    tree.create_node(target_node, target_node, parent=root)
+
             else:
-                tree.create_node(target, target, parent = root)
-                
+                tree.create_node(target, target, parent=root)
+
             trees.append(tree)
-            
+
         return trees
-            
+
     def _add2tree(self, tree2add):
-        
-       
-            
-       if self.tree is None:
-           
-           self.tree = tree2add
-           
-       else:
-           
-           # check if root in existing tree
-           
-           if tree2add.root in self.tree:
-               
-               # new tree is child of existing tree
-               
-               
-               for node in tree2add.children(tree2add.root):
-                   
-                   sub_tree = tree2add.subtree(node.tag)
-                   self.tree.paste(tree2add.root, sub_tree)
-                   
-               
-           elif self.tree.root in tree2add:
-                   
-               # new tree is parent of existing tree
-               
-               old_tree = copy(self.tree)
-               
-               self.tree = tree2add
-               
-               for node in old_tree.children(old_tree.root):
-                   sub_tree = old_tree.subtree(node.tag)
-                   self.tree.paste(old_tree.root, sub_tree)
-                   
-           else:
-               raise(Exception('No connecting node found'))
-        
-    def add_relations(self, relations : dict):
+        if self.tree is None:
+            self.tree = tree2add
+
+        else:
+            # check if root in existing tree
+
+            if tree2add.root in self.tree:
+                # new tree is child of existing tree
+
+                for node in tree2add.children(tree2add.root):
+                    sub_tree = tree2add.subtree(node.tag)
+                    self.tree.paste(tree2add.root, sub_tree)
+
+            elif self.tree.root in tree2add:
+                # new tree is parent of existing tree
+
+                old_tree = copy(self.tree)
+
+                self.tree = tree2add
+
+                for node in old_tree.children(old_tree.root):
+                    sub_tree = old_tree.subtree(node.tag)
+                    self.tree.paste(old_tree.root, sub_tree)
+
+            else:
+                raise (Exception("No connecting node found"))
+
+    def add_relations(self, relations: dict):
         """
         Add mappings to existing tree
-        
+
 
         Parameters
         ----------
@@ -130,102 +116,106 @@ class Aggregator():
 
         """
         trees = self._dict2tree(relations)
-        
+
         for tree in trees:
             self._add2tree(tree)
-    
-    
+
     def _leave_to_dict(self, nid, mappings):
-        
         self.tree.subtree(nid).to_dict()
-        
+
         subtree = self.tree.children(nid)
-        if len(subtree)>0:
-            
+        if len(subtree) > 0:
             mapping = {nid: []}
             for node in self.tree.children(nid):
-                
                 self._leave_to_dict(node.identifier, mappings)
                 mapping[nid].append(node.identifier)
-                
+
             mappings.append(mapping)
             return mappings
-            
-            
+
         else:
             return mappings
-        
-        
-            
-        
+
     def bottom_up_aggregations(self):
-        
+        """
+        Generation of sequential mapping dictionaries for bottom up aggregation
+        according to tree
+
+        Returns
+        -------
+        mappings : TYPE
+            DESCRIPTION.
+
+        """
+
         root = self.tree.root
-        
+
         mappings = list()
-        
+
         self._leave_to_dict(root, mappings)
-        	
+
         return mappings
-    
+
     # def show_availability_data(self, wdf, index_name):
     #     #%%
     #     wdf = all_data.copy().loc[pix.isin(entity='Emissions|CO2', region='POL')]
-        
+
     #     string_lines = self.__str__()
     #     new_string_lines = list()
     #     for line in string_lines.split('\n'):
     #         sel_str = line.split('──')[-1].strip()
     #         data = wdf.loc[pix.isin(**{index_name: sel_str})]
-            
+
     #         if len(data) == 0 or (data.isnull().all(axis=1).all()):
     #             new_string_lines.append(colored_string(line, color='r'))
     #         elif data.isnull().any(axis=1).any():
     #             new_string_lines.append(colored_string(line, color='y'))
-                
+
     #         else:
     #             new_string_lines.append(colored_string(line, color='g'))
-                
+
     #     new_string_lines = '\n'.join(new_string_lines)
     #     print(new_string_lines)
-                
-#%% Pint unit handling
+
+
+# %% Pint unit handling
 gases = {
     "CO2eq": "carbon_dioxide_equivalent",
     # "CO2e": "CO2eq",
     "NO2": "NO2",
-    'PM25': 'PM25',
+    "PM25": "PM25",
 }
 
 tt_pint = time.time()
-from openscm_units import unit_registry as ur
 
 # self.ur = self_ur
 
 try:
-    
-   ur._add_gases(gases)
-    
-   ur.define('fraction = [] = frac')
-   ur.define('percent = 1e-2 frac = pct')
-   ur.define('sqkm = km * km')
-   ur.define('none = dimensionless')
+    ur._add_gases(gases)
 
-   ur.load_definitions(config.PATH_PINT_DEFINITIONS)
-   ur.define('CO2eq = CO2')
+    ur.define("fraction = [] = frac")
+    ur.define("percent = 1e-2 frac = pct")
+    ur.define("sqkm = km * km")
+    ur.define("none = dimensionless")
+
+    ur.load_definitions(config.PATH_PINT_DEFINITIONS)
+    ur.define("CO2eq = CO2")
 except pint.errors.DefinitionSyntaxError:
     # avoid double import of units defintions
     pass
-   
-import pint
+
 
 if config.DEBUG:
-    print('pint unit handling initialised in core in {:2.4f} seconds'.format(time.time() - tt_pint))
-
+    print(
+        "pint unit handling initialised in core in {:2.4f} seconds".format(
+            time.time() - tt_pint
+        )
+    )
 
 
 LOG = dict()
-LOG['tableIDs'] = list()
+LOG["tableIDs"] = list()
+
 
 def slim_index(df):
     """
@@ -242,20 +232,25 @@ def slim_index(df):
         resulting dataframe with squeezed index and filled meta.
 
     """
-    
-    levels_to_squeeze  = [l.name  for l in df.index.levels if len(pix.projectlevel(df.index, l.name).unique()) == 1]
-    level_values = [l[0] for l in df.index.levels if l.name in levels_to_squeeze]
-    
+
+    levels_to_squeeze = [
+        x.name
+        for x in df.index.levels
+        if len(pix.projectlevel(df.index, x.name).unique()) == 1
+    ]
+    level_values = [x[0] for x in df.index.levels if x.name in levels_to_squeeze]
+
     for level, value in zip(levels_to_squeeze, level_values):
         df.meta[level] = value
-        
+
     df = df.droplevel(levels_to_squeeze)
-    
+
     return df
 
-def blow_index(df, levels_to_add = None):
+
+def blow_index(df, levels_to_add=None):
     """
-    Unsqueeze levels from meta into the (multi-index) of the dataframe. 
+    Unsqueeze levels from meta into the (multi-index) of the dataframe.
 
     Parameters
     ----------
@@ -263,7 +258,7 @@ def blow_index(df, levels_to_add = None):
         Dataframe with levels squeezed to meta.
     levels_to_add : list, optional
         Optional parameter to restrict the unsqueezed levels to the given list. The default is None.
- 
+
     Returns
     -------
     df : pd.Dataframe
@@ -271,18 +266,18 @@ def blow_index(df, levels_to_add = None):
 
 
     """
-   
-    #check that values are str
-    idx_meta = {x : y for x,y in df.meta.items() if isinstance(y, (int, float, str))}
-    
+
+    # check that values are str
+    idx_meta = {x: y for x, y in df.meta.items() if isinstance(y, (int, float, str))}
+
     if levels_to_add is not None:
-        idx_meta = {x : y for x,y in idx_meta.items() if x in levels_to_add}    
+        idx_meta = {x: y for x, y in idx_meta.items() if x in levels_to_add}
     df = pix.assignlevel(df, **idx_meta)
-    
+
     return df
 
+
 def is_known_entity(variable):
-    entity_matches = list()
     for entity in naming_convention.entities:
         if variable.startswith(entity):
             return True
@@ -309,12 +304,12 @@ def _split_variable(metaDict):
     # Find entity
     entity_matches = list()
     for entity in naming_convention.entities:
-        if metaDict['variable'].startswith(entity):
+        if metaDict["variable"].startswith(entity):
             entity_matches.append(entity)
 
     if len(entity_matches) > 0:
         longest_matchg = max(entity_matches, key=len)
-        metaDict['entity'] = longest_matchg
+        metaDict["entity"] = longest_matchg
 
     else:
         if config.DEBUG:
@@ -324,16 +319,16 @@ def _split_variable(metaDict):
         return metaDict
 
     # derive or check category
-    if 'category' not in metaDict.keys():
-        metaDict['category'] = (
-            metaDict['variable'].replace(longest_matchg, '').strip('|')
+    if "category" not in metaDict.keys():
+        metaDict["category"] = (
+            metaDict["variable"].replace(longest_matchg, "").strip("|")
         )
     else:
-        if metaDict['category'] != metaDict['variable'].replace(
-            longest_matchg, ''
-        ).strip('|'):
+        if metaDict["category"] != metaDict["variable"].replace(
+            longest_matchg, ""
+        ).strip("|"):
             print(
-                'Warming current category not fitting derived category, please review'
+                "Warming current category not fitting derived category, please review"
             )
     return metaDict
 
@@ -353,13 +348,12 @@ def _update_meta(metaDict):
     metaDict : dict
 
     """
-    if 'entity' not in metaDict.keys():
-
+    if "entity" not in metaDict.keys():
         metaDict = _split_variable(metaDict)
 
     for key in list(metaDict.keys()):
-        if (metaDict[key] is np.nan) or metaDict[key] == '':
-            if key != 'unit':
+        if (metaDict[key] is np.nan) or metaDict[key] == "":
+            if key != "unit":
                 del metaDict[key]
 
     for id_field in config.ID_FIELDS:
@@ -370,7 +364,7 @@ def _update_meta(metaDict):
         ]
         if len(fieldList) > 0:
             new_value = (
-                config.SUB_SEP[id_field].join([str(x) for x in fieldList]).strip('|')
+                config.SUB_SEP[id_field].join([str(x) for x in fieldList]).strip("|")
             )
             if (
                 config.DEBUG
@@ -378,7 +372,7 @@ def _update_meta(metaDict):
                 and metaDict[id_field] != new_value
             ):
                 print(
-                    f'Warning: {id_field} will be overritten {metaDict[id_field]} -> {new_value}'
+                    f"Warning: {id_field} will be overritten {metaDict[id_field]} -> {new_value}"
                 )
             metaDict[id_field] = new_value
 
@@ -425,10 +419,10 @@ def _validate_unit(table):
 
     """
     try:
-        getUnit(table.meta['unit'])
+        getUnit(table.meta["unit"])
 
         return True
-    except:
+    except Exception:
         return False
 
 
@@ -448,8 +442,8 @@ def generate_table_file_name(ID):
 
     """
     ID_for_filename = _fix_filename(ID)
-    ID_for_filename = ID.replace('|', '-').replace('/', '-')
-    return ID_for_filename + '.csv'
+    ID_for_filename = ID.replace("|", "-").replace("/", "-")
+    return ID_for_filename + ".csv"
 
 
 def _createDatabaseID(metaDict):
@@ -478,29 +472,28 @@ def csv_writer(filename, dataframe, meta, index=0):
     None.
 
     """
-    fid = open(filename, 'w', encoding='utf-8')
+    fid = open(filename, "w", encoding="utf-8")
     fid.write(config.META_DECLARATION)
 
     for key, value in sorted(meta.items()):
         #            if key == 'unit':
         #                value = str(value.u)
-        fid.write(key + ',' + str(value) + '\n')
+        fid.write(key + "," + str(value) + "\n")
 
     fid.write(config.DATA_DECLARATION)
     if index == 0:
-        dataframe.to_csv(fid, sep=',')
+        dataframe.to_csv(fid, sep=",")
     elif index is None:
-        dataframe.to_csv(fid, index=None, sep=';')
+        dataframe.to_csv(fid, index=None, sep=";")
     fid.close()
 
 
 def excel_writer(
-    
     writer, dataframe, meta, sheet_name="Sheet1", index=False, engine=None
 ):
     """
     Excel writer to include head of meta data before the csv like data block.
-    
+
     """
     if isinstance(writer, pd.ExcelWriter):
         need_save = False
@@ -509,8 +502,8 @@ def excel_writer(
         need_save = True
 
     metaSeries = pd.Series(
-        data=[''] + list(meta.values()) + [''],
-        index=['###META###'] + list(meta.keys()) + ['###DATA###'],
+        data=[""] + list(meta.values()) + [""],
+        index=["###META###"] + list(meta.keys()) + ["###DATA###"],
     )
 
     metaSeries.to_excel(writer, sheet_name=sheet_name, header=None, columns=None)
@@ -532,7 +525,7 @@ def osIsWindows():
     bool
 
     """
-    if (config.OS == 'win32') | (config.OS == "Windows"):
+    if (config.OS == "win32") | (config.OS == "Windows"):
         return True
     else:
         return False
@@ -554,15 +547,16 @@ def getUnit(string, ur=ur):
     unit : pint unit
     """
     import pint
+
     # if not isinstance(string, str):
     #     string = str(string)
     # capture if already is pint unit
     if isinstance(string, pint.Unit):
         string = str(string)
     if string is None:
-        string = ''
+        string = ""
     else:
-        string = string.replace('$', 'USD').replace('€', 'EUR').replace('%', 'percent')
+        string = string.replace("$", "USD").replace("€", "EUR").replace("%", "percent")
     return ur(string)
 
 
@@ -581,18 +575,15 @@ def getUnitWindows(string):
 
     """
     if string is None:
-        string = ''
+        string = ""
     else:
         string = (
-            string.replace('$', 'USD')
-            .replace('€', 'EUR')
-            .replace('%', 'percent')
-            .replace('Â', '')
+            string.replace("$", "USD")
+            .replace("€", "EUR")
+            .replace("%", "percent")
+            .replace("Â", "")
         )
     return ur(string)
-
-
-
 
 
 def get_time_string():
@@ -639,28 +630,31 @@ def conversionFactor(unitFrom, unitTo, context=None):
         DESCRIPTION.
 
     """
-    
-    if context == 'GWPAR4':
+
+    if context == "GWPAR4":
         import warnings
-        warnings.warn('The context "AR4GWP" is depricated. Pleases use "AR4GWP100" instead')
+
+        warnings.warn(
+            'The context "AR4GWP" is depricated. Pleases use "AR4GWP100" instead'
+        )
         context = "AR4GWP100"
     if context is None:
         return getUnit(unitFrom).to(getUnit(unitTo)).m
 
-    else:   
+    else:
         with ur.context(context) as urc:
-            factor =getUnit(unitFrom, ur=urc).to(getUnit(unitTo, ur=urc))
-            
+            factor = getUnit(unitFrom, ur=urc).to(getUnit(unitTo, ur=urc))
+
         return factor.m
+
 
 def _findGases(string, candidateList):
     hits = list()
     for key in candidateList:
         if key in string:
             hits.append(key)
-            string = string.replace(key, '')
+            string = string.replace(key, "")
     return hits
-
 
 
 def get_dimension_extend(table_iterable, dimensions):
@@ -673,7 +667,6 @@ def get_dimension_extend(table_iterable, dimensions):
     #     fullIdx[dim] = set()
 
     for table in table_iterable:
-
         #        for metaKey, metaValue in table.meta.items():
         #            if metaKey not in metaDict.keys():
         #                metaDict[metaKey] = set([metaValue])
@@ -681,18 +674,17 @@ def get_dimension_extend(table_iterable, dimensions):
         #                metaDict[metaKey].add(metaValue)
 
         for dim in dimensions:
-
             if dim not in fullIdx.keys():
                 fullIdx[dim] = set()
 
-            if dim == 'region':
+            if dim == "region":
                 fullIdx[dim] = fullIdx[dim].union(table.index)
-            elif dim == 'time':
+            elif dim == "time":
                 fullIdx[dim] = fullIdx[dim].union(table.columns)
             elif dim in table.meta.keys():
                 fullIdx[dim].add(table.meta[dim])
             else:
-                raise (BaseException('Dimension not available'))
+                raise (BaseException("Dimension not available"))
 
     dimSize = [len(fullIdx[x]) for x in dimensions]
     dimList = [sorted(list(fullIdx[x])) for x in dimensions]
@@ -719,9 +711,8 @@ def get_meta_collection(table_iterable, dimensions):
 
     metaCollection = dict()
     for table in table_iterable:
-
         for key in table.meta.keys():
-            if key in dimensions or key == 'ID':
+            if key in dimensions or key == "ID":
                 continue
             if key not in metaCollection.keys():
                 metaCollection[key] = set()
@@ -730,9 +721,10 @@ def get_meta_collection(table_iterable, dimensions):
 
     return metaCollection
 
+
 # re-defintion of getUnit function for windows users
 if osIsWindows():
     getUnit = getUnitWindows
-    
+
 if config.DEBUG:
-    print('core loaded in {:2.4f} seconds'.format(time.time() - tt))
+    print("core loaded in {:2.4f} seconds".format(time.time() - tt))
