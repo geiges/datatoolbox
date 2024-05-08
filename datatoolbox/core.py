@@ -115,7 +115,20 @@ class Aggregator():
                raise(Exception('No connecting node found'))
         
     def add_relations(self, relations : dict):
+        """
+        Add mappings to existing tree
         
+
+        Parameters
+        ----------
+        relations : dict
+            DESCRIPTION.
+
+        Returns
+        -------
+        None.
+
+        """
         trees = self._dict2tree(relations)
         
         for tree in trees:
