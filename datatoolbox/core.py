@@ -122,7 +122,7 @@ class Aggregator():
         Parameters
         ----------
         relations : dict
-            DESCRIPTION.
+            mapping.
 
         Returns
         -------

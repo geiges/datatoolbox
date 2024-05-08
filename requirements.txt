@@ -18,7 +18,7 @@ pint-xarray
 deprecated
 xlsxwriter
 recommonmark
-docx
+python-docx
 pandas_indexing
 python-calamine
 treelib
