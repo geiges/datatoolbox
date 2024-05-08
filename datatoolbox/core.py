@@ -28,7 +28,6 @@ import pint
 from copy import copy
 from treelib import Node, Tree
 
-
     
 #%% Aggregator class
 class Aggregator():
