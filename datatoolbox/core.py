@@ -28,20 +28,7 @@ import pint
 from copy import copy
 from treelib import Node, Tree
 
-from colorama import init as colorama_init
-from colorama import Fore
-from colorama import Style
 
-colorama_init()
-
-def colored_string(string,color):
-    
-    color_mapping = {
-        'r' : Fore.RED,
-        'y' : Fore.LIGHTYELLOW_EX,
-        'g' : Fore.GREEN
-        }
-    return f"{color_mapping[color]}{string}{Style.RESET_ALL}"
     
 #%% Aggregator class
 class Aggregator():
