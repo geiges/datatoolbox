@@ -64,15 +64,6 @@ except:
 #                                version='0.4.0')
 
 
-from .tools import html as _html
-
-
-def export_to_pdf(dataframe, fileName):
-    html = _html.export_to_html(dataframe)
-    import pdfkit
-
-    pdfkit.from_string(html, fileName)
-
 
 
 

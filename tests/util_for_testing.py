@@ -75,5 +75,5 @@ df_datetime = dt.Datatable(data_datetime,
                            meta=meta_datetime, 
                            columns = ['2018-08-09 11:00:00', '2018-08-09 12:00:00', '2018-08-09 13:00:00', '2018-08-10 12:00:00'], 
                            index = ['TUN', 'DEU', 'FRA', 'GBR'])
-from datatoolbox.tools.for_datatables import interpolate
+from datatoolbox.data_structures import interpolate
 # print(interpolate(df_datetime).values)

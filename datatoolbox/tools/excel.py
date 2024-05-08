@@ -14,8 +14,10 @@ import tqdm
 import platform
 from pandas_indexing import accessors
 from openpyxl import load_workbook
-
-
+import numpy as np
+from datatoolbox import config, mapp, core, io_tools, util
+from shutil import copyfile
+from copy import copy
 #%% Defintions
 OS = platform.system()  #'win32' , linux, #Darwin
 
@@ -292,7 +294,7 @@ def _str2float(x):
 
 
 #%% Functions
-
+getAllSheetNames = io_tools.getAllSheetNames
 
 def alphaCol2Num(col):
     num = 0
@@ -471,7 +473,7 @@ class Excel_Reader():
     
     def __init__(self, filename):
         self.filename = filename
-        self.xls = pd.ExcelFile(self.filename)
+        self.xls = pd.ExcelFile(self.filename, engine='calamine')
 
     
     def extract_data(self, 
@@ -493,7 +495,7 @@ class Excel_Reader():
         df.columns.names = data_layout['column_names']
         df.index.names = data_layout['index_names']
         
-        df = df[df.applymap(isnumber)]
+        df = df[df.map(isnumber)]
         
         missing_in_col =[x for x in column_mapping.keys() if not x in df.columns]
         if len(missing_in_col)>0:
@@ -534,377 +536,8 @@ class Excel_Reader():
             os.system('libreoffice ' + self.filename)
         elif OS == 'Darwin':
             os.system('open -a "Microsoft Excel" ' + self.filename)
-#%%
 
 
-#%%
-
-# class Excel_Reader:
-#     """
-#     Reader clase that uses an setup information provided in the excel file
-#     to extract data
-#     """
-
-#     def __init__(self, setup=None, fileName=None, overwrite=False, setupSheet='OUTPUT'):
-
-#         self.overwrite = overwrite
-#         self.setupSheet = setupSheet
-#         if setup:
-#             self.setup = setup
-#             fileSetup = True
-#         else:
-#             self.setup = dict()
-#             self.setup['fileName'] = fileName
-#             fileSetup = False
-
-#     def close(self):
-#         self.wb.close()
-
-#     def openSourceFile(self):
-#         if OS == 'Linux':
-#             os.system('libreoffice ' + self.setup['fileName'])
-#         elif OS == 'Darwin':
-#             os.system('open -a "Microsoft Excel" ' + self.setup['fileName'])
-
-#     def getSetups(self):
-#         self.wb_read = load_workbook(self.setup['fileName'], data_only=True)
-#         self.wb = load_workbook(self.setup['fileName'], data_only=True)
-#         setup = dict()
-#         setup['fileName'] = self.setup['fileName']
-
-#         mapping = pd.read_excel(self.setup['fileName'], sheet_name=self.setupSheet)
-
-#         setupDict = {
-#             'sheetName': 'sheetName',
-#             'timeIdxList': 'timeCells',
-#             'spaceIdxList': 'spaceCells',
-#             'dataID': 'dataCells',
-#             'unit': 'unit',
-#             'unitTo': 'unitTo',
-#         }
-
-#         setupDict = {
-#             'sheetName': 'Sheetname',
-#             'timeIdxList': 'Time',
-#             'spaceIdxList': 'Region',
-#             'dataID': 'Variable',
-#             'unit': 'Unit',
-#             'unitTo': 'UnitTo',
-#             'scenario': 'Scenario',
-#             'source': 'Source',
-#         }
-
-#         for i, setupMapp in mapping.iterrows():
-#             for key in setupDict.keys():
-#                 setup[key] = str(setupMapp[setupDict[key]])
-#                 if setup[key] == 'nan':
-#                     setup[key] = None
-
-#             yield (dict(setup))
-
-#     #        setupSheet = self.wb[self.setupSheet]
-#     #        for row in setupSheet.rows:
-#     #            if row[0].value == 'sheet':
-#     #                continue
-#     #
-#     #            setup['sheetName']   = row[0].value
-#     #            setup['timeIdxList']  = row[1].value
-#     #            setup['spaceIdxList'] = row[2].value
-#     #            setup['dataID']      = row[3].value
-#     #            setup['unit']        = row[4].value
-#     #
-#     #            for key in setup.keys():
-#     #                if isinstance(setup[key],str):
-#     #                    setup[key] = setup[key].replace('\ufeff','')
-#     #            yield(setup)
-
-#     def read_data(self):
-#         replaceDict = {'EU': 'EU28'}
-#         from shutil import copyfile
-#         from copy import copy
-#         import mapping as mapp
-#         import datatoolbox as dt
-
-#         wb = load_workbook(self.setup['fileName'], data_only=True)
-
-#         validSpatialIDs = mapp.getValidSpatialIDs()
-#         self.setupList = list()
-
-#         tablesToReturn = dt.TableSet()
-
-#         for setup in self.getSetups():
-#             if isinstance(setup['timeIdxList'], int):
-#                 setup['timeIdxList'] = str(setup['timeIdxList'])
-#             if isinstance(setup['spaceIdxList'], int):
-#                 setup['spaceIdxList'] = str(setup['spaceIdxList'])
-#             print(setup)
-#             self.setupList.append(copy(setup))
-#             args = None, None, None, None, None
-#             wksSheet = wb[setup['sheetName']]
-
-#             args = [None, None, None, None, None]
-#             for argsTime in _iterTime(setup['timeIdxList'], wksSheet, *args):
-
-#                 if argsTime[TI_ARG] is None:
-#                     print('No time defintion found')
-#                     print(setup['timeIdxList'])
-
-#                     continue
-#                 print(argsTime[TI_ARG])
-#                 print(setup['spaceIdxList'])
-#                 for argsSpace in _iterSpace(setup['spaceIdxList'], wksSheet, *argsTime):
-#                     if argsSpace[SP_ARG] is None:
-#                         print('Not space defintion found')
-#                         continue
-
-#                     if argsSpace[SP_ARG] not in validSpatialIDs:
-#                         print('No valid ISO code...')
-
-#                         if argsSpace[SP_ARG] in replaceDict.keys():
-#                             newID = replaceDict[argsSpace[SP_ARG]]
-#                         else:
-#                             newID = util.getCountryISO(argsSpace[SP_ARG])
-
-#                         if newID in validSpatialIDs:
-#                             argsSpace[SP_ARG] = newID
-#                             print('Set iso code to: ' + argsSpace[SP_ARG])
-#                         else:
-#                             print('No ISO code found')
-#                             print(argsSpace[SP_ARG] + ' not found')
-#                             continue
-
-#                     print(argsSpace)
-#                     for argData in _iterData(setup['dataID'], wksSheet, *argsSpace):
-#                         if argData[DT_ARG] is None:
-#                             print('No fitting dataID code found')
-#                             continue
-
-#                         meta = {
-#                             'entity': argData[DT_ARG],
-#                             'unit': setup['unit'],
-#                             'category': '',
-#                             'scenario': setup['scenario'],
-#                             'source': setup['source'],
-#                         }
-#                         #                        print(meta)
-#                         ID = core._createDatabaseID(meta)
-
-#                         if ID not in tablesToReturn.keys():
-#                             table = Datatable()
-#                             table.meta = {
-#                                 'entity': argData[DT_ARG],
-#                                 'unit': setup['unit'],
-#                                 'category': '',
-#                                 'scenario': setup['scenario'],
-#                                 'source': setup['source'],
-#                             }
-
-#                             tablesToReturn.add(table)
-#                         #                        print(argData)
-#                         value = self._readValue(
-#                             wksSheet, xlsRow=argData[0], xlsCol=argData[1]
-#                         )
-
-#                         if isinstance(value, pd.DataFrame):
-#                             value = pandasStr2floatPercent(value)
-#                         else:
-#                             if value != '#VALUE!':
-#                                 value = _str2float(value)
-#                         #                        print(value)
-
-#                         #                        if  setup['unit'] == '%':
-#                         #                            value = value*100
-#                         #                        sdf
-#                         tablesToReturn[ID].loc[argData[SP_ARG], argData[TI_ARG]] = value
-#         #                            print('success')
-#         #                        iCount +=1
-
-#         #                        except Exception as e:
-#         ##                            print(e)
-#         #                            pass
-#         #                    self.wb.save(self.setup['fileName'])
-#         #                            import pdb
-#         #                            pdb.set_trace()
-
-#         for table in tablesToReturn:
-#             table.columns = table.columns.astype(int)
-#             if '%' in table.meta['unit']:
-#                 table.loc[:, :] = table.loc[:, :] * 100
-#                 tablesToReturn[table.ID] = table
-
-#         return tablesToReturn
-
-#     #            wb.save(self.setup['fileName'])
-#     #            print('{} items inserted'.format(iCount))
-#     #
-#     #            wb.close()
-
-#     def _readValue(self, wrkSheet, xlsRow, xlsCol):
-#         #        if self.overwrite or pd.isna():
-#         #            wrkSheet.cell(row=xlsRow, column=xlsCol, value = value)
-#         return wrkSheet.cell(row=xlsRow, column=xlsCol).value
-
-
-# #    def _writeMultipleIndicators(self, setup):
-# #        ws_readValues = load_workbook(self.setup['fileName'], data_only=True)[setup['sheetName']]
-# #        try:
-# #            tableIDs = [cell.value for cell in ws_readValues[setup['dataID']]]
-# #        except:
-# #            tableIDs = [cell[0].value for cell in ws_readValues[setup['dataID']]]
-# #
-# #            tables = dt.getTables(tableIDs)
-# #
-# #            REG_FIND_ROWS.search(setup['timeIdxList'])
-
-
-# class ExcelReader:
-#     def __init__(self, setupDict, xlsFile=None):
-#         """
-#         Required setup parameters:
-#             filePath    = './data/'
-#             fileName    = "test.xls"
-#             sheetName   = "Sheet0"
-#             timeIdxList  = ("B1", "C1")
-#             spaceIdxList = ('A2', 'A10')
-
-#         """
-#         self.setup(**setupDict)
-#         if xlsFile is not None:
-#             self.xlsFile = xlsFile
-
-#     #    def setSetup(self, **kwargs):
-#     #        for key in kwargs.keys():
-#     #            self.setup[key] = kwargs[key]
-
-#     def setup(self, **kwargs):
-#         for key in kwargs.keys():
-
-#             if 'Idx' in key:
-#                 # conversion of index
-#                 setattr(self, key, [excel_to_pandas_idx(x) for x in kwargs[key]])
-#             else:
-#                 setattr(self, key, kwargs[key])
-#         if hasattr(self, 'df'):
-#             del self.df
-
-#     #
-#     #        self.validate()
-
-#     def getAllSheetNames(self):
-#         xlFile = pd.ExcelFile(os.path.join(self.filePath, self.fileName))
-#         sheetNameList = xlFile.sheet_names
-#         xlFile.close()
-#         return sheetNameList
-
-#     def validate(
-#         self,
-#     ):
-#         for attr in REQUIRED_SETUP_FIELDS:
-#             if not hasattr(self, attr):
-#                 print(attr + " is missing")
-
-#     def gatherValue(self, excelIdx):
-#         if not hasattr(self, 'df'):
-#             if hasattr(self, 'xlsFile'):
-#                 self.df = pd.read_excel(
-#                     self.xlsFile, sheet_name=self.sheetName, header=None
-#                 )
-#             else:
-#                 self.df = pd.read_excel(
-#                     os.path.join(self.filePath, self.fileName),
-#                     sheet_name=self.sheetName,
-#                     header=None,
-#                 )
-#         # elif core.config.DEBUG:
-#         # print('use loaded df')
-#         return self.df.iloc[excel_to_pandas_idx(excelIdx)]
-
-#     def getAllData(self):
-#         return self.df
-
-#     def openFile(self):
-#         import os
-
-#         os.system('libreoffice ' + os.path.join(self.filePath, self.fileName))
-
-#     def gatherData(self, load=True):
-
-#         if load:
-#             self.df = pd.read_excel(
-#                 os.path.join(self.filePath, self.fileName),
-#                 sheet_name=self.sheetName,
-#                 header=None,
-#             )
-#         #            print('df loaded')
-#         elif core.config.DEBUG:
-#             print('use loaded df')
-
-#         #        print(self.spaceIdxList)
-#         #        print(self.timeIdxList)
-
-#         if len(self.timeIdxList) > 1:
-#             timeIdx = self.df.iloc[
-#                 self.timeIdxList[0][0],
-#                 self.timeIdxList[0][1] : self.timeIdxList[1][1] + 1,
-#             ]
-#             columns = self.df.columns[
-#                 self.timeIdxList[0][1] : self.timeIdxList[1][1] + 1
-#             ]
-#         #            print(timeIdx)
-#         else:
-#             timeIdx = self.df.iloc[self.timeIdxList[0][0], [self.timeIdxList[0][1]]]
-#             columns = self.df.columns[[self.timeIdxList[0][1]]]
-
-#         if len(self.spaceIdxList) > 1:
-#             regions = self.df.iloc[
-#                 self.spaceIdxList[0][0] : self.spaceIdxList[1][0] + 1,
-#                 self.spaceIdxList[0][1],
-#             ]
-#             index = self.df.index[self.spaceIdxList[0][0] : self.spaceIdxList[1][0] + 1]
-#         else:
-#             regions = self.df.iloc[[self.spaceIdxList[0][0]], self.spaceIdxList[0][1]]
-#             index = self.df.index[[self.spaceIdxList[0][0]]]
-
-#         if len(index) == 1:
-#             #            print(index)
-#             #            print(columns)
-#             #            print(regions)
-#             #            print(timeIdx)
-
-#             if len(columns) == 1:
-#                 # extraction of a single value
-#                 data = self.df.loc[index, columns]
-#                 return pd.DataFrame(data.values, columns=regions, index=timeIdx).T
-
-#             else:
-#                 # extraction of time serie
-#                 data = self.df.iloc[
-#                     self.spaceIdxList[0][0],
-#                     self.timeIdxList[0][1] : self.timeIdxList[1][1] + 1,
-#                 ]
-#                 # print(type(data))
-#                 # print(data.index)
-#                 return pd.DataFrame(data.values, columns=regions, index=timeIdx).T
-#         #                return pd.Series(data.values, index=columns)
-
-#         else:
-
-#             if len(columns) == 1:
-#                 # extraction of spatial series
-#                 data = self.df.loc[index, columns]
-
-#                 return pd.DataFrame(data.values, columns=regions, index=timeIdx).T
-#             #                return pd.Series(data.values, index=index)
-#             else:
-#                 # extraction of both spatial and time data
-#                 #                print(self.df)
-#                 #                print(index)
-#                 #                print(timeIdx)
-#                 #                print(columns)
-#                 data = self.df.loc[index, columns]
-#                 #                print(data)
-
-#                 return pd.DataFrame(data.values, columns=timeIdx, index=regions)
 
 
 class ExcelWriter:
@@ -962,28 +595,11 @@ class ExcelWriter:
                 if setup[key] == 'nan':
                     setup[key] = None
             yield (dict(setup))
-        # old
-
-    #        setupSheet = self.wb[self.setupSheet]
-    #        for row in setupSheet.rows:
-    #            if row[0].value == 'sheet':
-    #                continue
-    #
-    #            setup['sheetName']   = row[0].value
-    #            setup['timeIdxList']  = row[1].value
-    #            setup['spaceIdxList'] = row[2].value
-    #            setup['dataID']      = row[3].value
-    #            setup['unit']        = row[4].value
-    #
-    #            for key in setup.keys():
-    #                if isinstance(setup[key],str):
-    #                    setup[key] = setup[key].replace('\ufeff','')
-    #            yield(setup)
+    
 
     def insert_data(self):
         replaceDict = {'EU': 'EU28'}
-        from shutil import copyfile
-        from copy import copy
+
 
         # Copy old file with "_filled" extension and load it
         if '.xlsx' in self.setup['fileName']:
@@ -1251,7 +867,7 @@ def createExcelInventory():
     sht.autofit()
 
 
-#%%
+
 def _create_source_inventory(sourceID):
     #%
     import os

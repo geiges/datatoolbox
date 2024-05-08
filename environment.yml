@@ -17,8 +17,6 @@ dependencies:
 - xarray
 - pint-xarray
 - deprecated
-- beautifulsoup4
-- itsdangerous
 - ratelimit
 - pytest
 - black
@@ -26,8 +24,10 @@ dependencies:
 - pip
 - xlsxwriter
 - tabulate
+- pandas_indexing
 - python-docx
 - pyarrow
 - pip:
+  - python-calamine
   - hdx-python-country
   - -e .

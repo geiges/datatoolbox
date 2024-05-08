@@ -26,7 +26,7 @@ df3 =   df = dt.Datatable(data,
                        'unit' : 'm'}, )
 
 def test_interpolation():
-    from datatoolbox.tools.for_datatables import interpolate
+    from datatoolbox.data_structures import interpolate
     
     
     #interpolation to with columns as years
@@ -48,7 +48,7 @@ def test_interpolation():
    
 def test_aggregation():
     
-    from datatoolbox.tools.for_datatables import aggregate_region
+    from datatoolbox.data_structures import aggregate_region
     
     mapping= {'EU3': ['DEU', 'GBR', 'FRA']}
     res, missingCountries = aggregate_region(df1, mapping, skipna=True)
@@ -63,7 +63,7 @@ def test_aggregation():
     
 def test_growth_rates():
     
-    from datatoolbox.tools.for_datatables import growth_rate
+    from datatoolbox.data_structures import growth_rate
     
     res = growth_rate(df3)
     

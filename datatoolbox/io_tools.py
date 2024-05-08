@@ -18,7 +18,7 @@ from tqdm import tqdm
 #from . import core
 #from . import util
 #from . import mapping as mapp
-from .tools.pandas import yearsColumnsOnly
+#from .tools.pandas import yearsColumnsOnly
 
 
 
@@ -37,14 +37,38 @@ SP_ARG = 3
 TI_ARG = 2
 DT_ARG = 4
 
-from datatoolbox.tools.excel import Excel_Reader
+#from datatoolbox.tools.excel import Excel_Reader
 
 #%% Functions
 
-from .tools import excel as _xls
+def yearsColumnsOnly(index):
+    """
+    Extracts from any given index only the index list that can resemble
+    as year
 
-excel_to_pandas_idx = _xls.excel_to_pandas_idx
-getAllSheetNames = _xls.getAllSheetNames
+    e.g. 2001
+    """
+
+    import re
+
+    REG_YEAR = re.compile('^[0-9]{4}$')
+
+    newColumns = []
+    for col in index:
+        if REG_YEAR.search(str(col)) is not None:
+            newColumns.append(col)
+        else:
+            try:
+                if ~np.isnan(col) and REG_YEAR.search(str(int(col))) is not None:
+                    #   test float string
+                    newColumns.append(col)
+            except:
+                pass
+    return newColumns
+#from .tools import excel as _xls
+
+# excel_to_pandas_idx = _xls.excel_to_pandas_idx
+# getAllSheetNames = _xls.getAllSheetNames
 
 
 def read_MAGICC6_MATLAB_bulkout(pathName):
@@ -276,68 +300,29 @@ def insertDataIntoExcelFile(
     ins.close()
     return ins
 
+def getAllSheetNames(filePath):
+    """
+    Retrive all sheetnames of the given excel file path.
 
-getAllSheetNames = _xls.getAllSheetNames
+
+    Parameters
+    ----------
+    filePath : str
+        Path of excel file to get sheet names.
+
+    Returns
+    -------
+    sheetNameList : list of str
+
+
+    """
+    xlFile = pd.ExcelFile(filePath)
+    sheetNameList = xlFile.sheet_names
+    xlFile.close()
+    return sheetNameList
 
 
 #%%
-if False:
-    #%%
-    ws_readValues = load_workbook(self.setup['fileName'], data_only=True)['Sheet6']
-    timeIdxString = 'B2:K2'
-    spaceIdxString = 'A4:A8'
-    dataIdxString = 'population|all|PROJECTION_MED|UN_WPP2017'
-
-    ws_readValues = load_workbook(self.setup['fileName'], data_only=True)['Sheet7']
-    timeIdxString = 'B1:O1'
-    spaceIdxString = 'DEU'
-    dataIdxString = 'A2:A6'
-
-    ws_readValues = load_workbook(self.setup['fileName'], data_only=True)['Sheet8']
-    timeIdxString = '2020'
-    spaceIdxString = 'B1:O1'
-    dataIdxString = 'A2:A6'
-
-    # Sheet2	B2:E2	A3:A4
-    ws_readValues = load_workbook(self.setup['fileName'], data_only=True)['Sheet2']
-    timeIdxString = 'B2:E2'
-    spaceIdxString = 'A3:A4'
-    dataIdxString = 'area_agriculture|agriculture|historic|WDI2018'
-    ##Sheet2	B2:E2	A3:A4
-    #    ws_readValues = load_workbook(self.setup['fileName'], data_only=True)['Sheet4']
-    #    timeIdxString  = 'A'
-    #    spaceIdxString = 'B2:D2'
-    #    dataIdxString  = 'population|all|PROJECTION_LOW|UN_WPP2017'
-
-    ws_readValues = load_workbook(self.setup['fileName'], data_only=True)['Sheet4a']
-    timeIdxString = 'A'
-    spaceIdxString = '2'
-    dataIdxString = 'population|all|PROJECTION_LOW|UN_WPP2017'
-
-    args = None, None, None, None, None
-    tableIDs = list()
-    for args in iterData(dataIdxString, ws_readValues, *args):
-        tableIDs.append(args[4])
-    tables = dt.getTables(tableIDs)
-    wksSheet = ws_readValues
-    args = None, None, None, None, None
-    for argsTime in iterTime(timeIdxString, wksSheet, *args):
-        if argsTime[TI_ARG] is None:
-            continue
-        for argsSpace in iterSpace(spaceIdxString, wksSheet, *argsTime):
-            if argsSpace[SP_ARG] is None:
-                continue
-            for argData in iterData(dataIdxString, wksSheet, *argsSpace):
-                if argData[DT_ARG] is None:
-                    continue
-                print(argData)
-                try:
-                    value = tables[argData[DT_ARG]].loc[
-                        argData[SP_ARG], int(argData[TI_ARG])
-                    ]
-                    print('success')
-                except:
-                    pass
 #%%
 
 
@@ -353,42 +338,3 @@ def PandasExcelWriter(fileName):
 #%%
 
 
-if __name__ == '__main__':
-    import datatools as dt
-
-    #    setup = dict()
-    #    setup['filePath']  = '../../projects/NDC-analysis/03_Ready/'
-    #    setup['fileName']  = 'CAT_CountryAssessment_Argentina_201812.xlsx'
-    #    setup['sheetName'] = 'OutputWebsite'
-    #    setup['timeIdxList']  = ('L40', 'AZ40')
-    #    setup['spaceIdxList'] = ('I42', 'I42')
-    #
-    #    ex = Extractor(setup)
-    #
-    #    print(ex.timeIdxList)
-    #    timeSeries = ex.gatherData()
-    #
-    #    ex.setup(**{'spaceIdxList': ('I42', 'I43')})
-    #    dataDf = ex.gatherData()
-    #
-    #    ex.setup(**{'timeIdxList': ('L40', 'L40')})
-    #    spatSeries = ex.gatherData()
-    #
-    #    ex.setup(**{'spaceIdxList': ('I42', 'I42')})
-    #    value = ex.gatherData()
-    #
-    #    excel_to_pandas_idx('AB12')
-
-    #%%
-    from shutil import copyfile
-
-    copyfile('demo_empty.xlsx', "demo.xlsx")
-    ins = ExcelWriter(fileName='demo.xlsx')
-    tables = ins.insert_data()
-    ins.close()
-    #%%
-    reader = ExcelReader_New(fileName='demo_filled.xlsx')
-    out = reader.read_data()
-#    for setup in ins.getSetups():
-#        dataTable = dt.getTable(setup['dataID'])
-#        ins._writeData(setup, dataTable)

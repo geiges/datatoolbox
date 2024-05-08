@@ -390,12 +390,12 @@ class Excel:
 
 
 # if config.AVAILABLE_XARRAY:
-from datatoolbox.tools import xarray as _xr
+from datatoolbox import data_structures
 
 
 class _Xarray:
 
-    to_Xarray = _xr.to_XDataArray
+    to_Xarray = data_structures.to_XDataArray
 
 
 #%%
