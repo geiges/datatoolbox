@@ -31,7 +31,12 @@ from treelib import Node, Tree
     
 #%% Aggregator class
 class Aggregator():
-    
+    """
+    This class is used to support aggregation of data according a constructed 
+    hierachical tree.
+    The tree is constructe by added multiple mapping dictionaries with overlapping
+    leaves.
+    """
     def __init__(self):
         
         self.tree = None
