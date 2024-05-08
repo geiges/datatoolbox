@@ -21,3 +21,4 @@ recommonmark
 docx
 pandas_indexing
 python-calamine
+treelib
