@@ -93,8 +93,10 @@ class LazyLoader(types.ModuleType):
 
 # %% Unit registry
 tt_pint = time.time()
-# from unit_registry import ur
-unit_registry = LazyLoader("unit_registry", globals(), "datatoolbox.unit_registry")
+from .unit_registry import Unit_Registry
+
+unit_registry = Unit_Registry()
+# = LazyLoader("unit_registry", globals(), "datatoolbox.unit_registry")
 
 if config.DEBUG:
     print(
