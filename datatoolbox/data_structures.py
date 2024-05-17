@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """
 Basic data structures that allow more efficient handling of year-country
-based data sets. 
+based data sets.
 
 Datatables are based on pandas dataframes and enfore regions as index
 and years as columns. It uses meta data and provides full unit handling
@@ -21,17 +21,18 @@ from . import config
 import traceback
 from . import util
 import os
-#from . import tools
+
+# from . import tools
 from . import converters
 from time import time
 
-#%% Functions
+# %% Functions
+
 
 def interpolate(datatable, method="linear"):
-
     datatable = copy(datatable)
 
-    if method == 'linear':
+    if method == "linear":
         from scipy import interpolate
         import numpy as np
 
@@ -46,7 +47,7 @@ def interpolate(datatable, method="linear"):
         else:
             raise (
                 BaseException(
-                    'Expecting column dtype to be integer for years or datetime'
+                    "Expecting column dtype to be integer for years or datetime"
                 )
             )
 
@@ -56,7 +57,7 @@ def interpolate(datatable, method="linear"):
             if sum(~idxNan) < 2:
                 continue
             interpolator = interpolate.interp1d(
-                xData[~idxNan], row[~idxNan], kind='linear'
+                xData[~idxNan], row[~idxNan], kind="linear"
             )
             col_idx = xData[idxNan].astype(int)
             col_idx = col_idx[col_idx > xData[~idxNan].min()]
@@ -71,12 +72,10 @@ def interpolate(datatable, method="linear"):
 
 
 def aggregate_region(table, mapping, skipna=False):
-
     table = copy(table)
     missingCountryDict = dict()
 
     for region in mapping.keys():
-
         missingCountries = set(mapping[region]) - set(table.index)
         #                print('missing countries: {}'.format(missingCountries))
         missingCountryDict[region] = list(missingCountries)
@@ -120,7 +119,6 @@ def growth_rate(datatable):
 
 
 def composite_dataframe(tablePrioryList):
-
     newColumns = set()
     newIndex = set()
     for table in tablePrioryList:
@@ -143,12 +141,11 @@ def composite_dataframe(tablePrioryList):
         if len(metaCollection[key]) == 1:
             newTable.meta[key] = list(metaCollection[key])[0]
         else:
-            newTable.meta[key] = 'merged - meta quantity'
+            newTable.meta[key] = "merged - meta quantity"
     return newTable
 
 
-def to_XDataArray(tableSet, dimensions=['region', 'time', 'pathway']):
-
+def to_XDataArray(tableSet, dimensions=["region", "time", "pathway"]):
     #    dimensions = ['region', 'time', 'scenario', 'model']
 
     #    metaDict = dict()
@@ -159,12 +156,11 @@ def to_XDataArray(tableSet, dimensions=['region', 'time', 'pathway']):
     xData = xr.DataArray(np.zeros(dimSize) * np.nan, coords=dimList, dims=dimensions)
 
     for table in tableSet:
-
         indexTuple = list()
         for dim in dimensions:
-            if dim == 'region':
+            if dim == "region":
                 indexTuple.append(list(table.index))
-            elif dim == 'time':
+            elif dim == "time":
                 indexTuple.append(list(table.columns))
             else:
                 indexTuple.append(table.meta[dim])
@@ -173,19 +169,19 @@ def to_XDataArray(tableSet, dimensions=['region', 'time', 'pathway']):
         xData.loc[tuple(indexTuple)] = table.values
 
     # only implemented for homgeneous physical units
-    assert len(metaCollection['unit']) == 1
-    xData.attrs['unit'] = list(metaCollection['unit'])[0]
+    assert len(metaCollection["unit"]) == 1
+    xData.attrs["unit"] = list(metaCollection["unit"])[0]
 
     for metaKey, metaValue in metaCollection.items():
         if len(metaValue) == 1:
             xData.attrs[metaKey] = metaValue.pop()
         else:
-            print('Warning, dropping meta data: ' + metaKey + ' ' + str(metaValue))
+            print("Warning, dropping meta data: " + metaKey + " " + str(metaValue))
 
     return xData
 
 
-def to_XDataSet(tableSet, dimensions=['region', 'time']):
+def to_XDataSet(tableSet, dimensions=["region", "time"]):
     """
     Convert datatoolbox tableSet to a xarray data set
 
@@ -217,7 +213,6 @@ def to_XDataSet(tableSet, dimensions=['region', 'time']):
 
 
 def _get_unique_labels(table, dim):
-
     if isinstance(dim, tuple):
         unique_lables = [
             tuple(_get_unique_labels(table, sub_dim)[0] for sub_dim in dim)
@@ -235,12 +230,11 @@ def _get_unique_labels(table, dim):
 
     return unique_lables
 
-def get_dimension_indices(table, dimensions):
 
+def get_dimension_indices(table, dimensions):
     ind = list()
     for dim in dimensions:
         if isinstance(dim, tuple):
-
             index = [
                 tuple(_get_unique_labels(table, sub_dim)[0] for sub_dim in dim)
             ]  # todo find better way
@@ -255,20 +249,10 @@ def get_dimension_indices(table, dimensions):
     return ind
 
 
-
-
-
-
-
-
-
-
-
-
 def key_set_to_xdataset(
     dict_of_data,
-    dimensions=['model', 'scenario', 'region', 'time'],
-    stacked_dims={'pathway': ('model', 'scenario')},
+    dimensions=["model", "scenario", "region", "time"],
+    stacked_dims={"pathway": ("model", "scenario")},
 ):
     """
     Returns xarry dataset converted from a dict of pandas dataframes  or dt.TableSet. Differenty variables
@@ -288,11 +272,10 @@ def key_set_to_xdataset(
     matches : xarray.Dataset + pint quantification
     """
 
-    dim_to_sort = 'variable'
+    dim_to_sort = "variable"
     sort_dict = dict()
     for key, table in dict_of_data.items():
-
-        var = table.meta['variable']
+        var = table.meta["variable"]
 
         if var in sort_dict.keys():
             sort_dict[var].append(table)
@@ -312,16 +295,15 @@ def key_set_to_xdataset(
 
     return ds
 
-def get_dimensions(table_iterable, dimensions):
 
+def get_dimensions(table_iterable, dimensions):
     dims = dict()
 
     for table in table_iterable:
-
         for dim in dimensions:
-
             dims[dim] = dims.get(dim, set()).union(_get_unique_labels(table, dim))
     return dims
+
 
 def _to_xarray(tables, dimensions, stacked_dims):
     """
@@ -346,7 +328,7 @@ def _to_xarray(tables, dimensions, stacked_dims):
     tt = time()
     metaCollection = core.get_meta_collection(tables, dimensions)
     if config.DEBUG:
-        print(f'ime required for meta collection: {time()-tt:2.2f}s')
+        print(f"ime required for meta collection: {time()-tt:2.2f}s")
 
     tt = time()
     final_dims = dimensions.copy()
@@ -367,7 +349,6 @@ def _to_xarray(tables, dimensions, stacked_dims):
         coords[st_dim] = range(len(coords[sub_dims]))
         sub_labels = list()
         for i_dim, sub_dim in enumerate(sub_dims):
-
             sub_labels.append(
                 pd.Index([x[i_dim] for x in coords[sub_dims]], name=sub_dim)
             )
@@ -377,7 +358,7 @@ def _to_xarray(tables, dimensions, stacked_dims):
     dimSize = [len(labels) for dim, labels in dims.items()]
 
     if config.DEBUG:
-        print(f'Get timension: {time()-tt:2.2f}s')
+        print(f"Get timension: {time()-tt:2.2f}s")
 
     tt = time()
     xData = xr.DataArray(
@@ -391,18 +372,19 @@ def _to_xarray(tables, dimensions, stacked_dims):
 
         xData.loc[tuple(ind)] = table.values.reshape(*[len(x) for x in ind])
     if config.DEBUG:
-        print(f'Time required for xr data filling: {time()-tt:2.2f}s')
+        print(f"Time required for xr data filling: {time()-tt:2.2f}s")
     tt = time()
-    metaCollection['unit'] = list(metaCollection['unit'])[0]
-    xData = xData.pint.quantify(metaCollection['unit']).assign_coords(labels)
+    metaCollection["unit"] = list(metaCollection["unit"])[0]
+    xData = xData.pint.quantify(metaCollection["unit"]).assign_coords(labels)
     xData.attrs = metaCollection
 
     return xData
 
+
 def load_as_xdataset(
     query_results,
-    dimensions=['model', 'scenario', 'region', 'time', 'source'],
-    stacked_dims={'pathway': ('model', 'scenario')},
+    dimensions=["model", "scenario", "region", "time", "source"],
+    stacked_dims={"pathway": ("model", "scenario")},
     native_regions=False,
 ):
     """
@@ -441,34 +423,34 @@ def load_as_xdataset(
 
     return ds
 
-#%% 
+
+# %%
 class Datatable(pd.DataFrame):
     """
     Datatable
-    
 
-    Datatable is derrived from pandas dataframe.  Datatables contain the 
+
+    Datatable is derrived from pandas dataframe.  Datatables contain the
     addition meta attribute and have autotmated unit conversions
     """
 
-    _metadata = ['meta', 'ID', 'attrs']
+    _metadata = ["meta", "ID", "attrs"]
 
     # magicc methods
     def __init__(self, *args, **kwargs):
-
         # pop meta out of kwargs since pandas is not expecting it
         overwrite_meta = kwargs.pop(
-            'meta', {}
+            "meta", {}
         )  # return empty dict if no meta is provide
 
         super(Datatable, self).__init__(*args, **kwargs)
 
-        if len(args) > 0 and hasattr(args[0], 'meta'):
+        if len(args) > 0 and hasattr(args[0], "meta"):
             # print(args)
             meta = args[0].meta
 
-        elif 'data' in kwargs.keys() and hasattr(kwargs['data'], 'meta'):
-            meta = kwargs['data'].meta
+        elif "data" in kwargs.keys() and hasattr(kwargs["data"], "meta"):
+            meta = kwargs["data"].meta
 
         else:
             meta = {}
@@ -480,7 +462,7 @@ class Datatable(pd.DataFrame):
 
         try:
             self.generateTableID()
-        except:
+        except Exception:
             self.ID = None
 
         if config.AVAILABLE_XARRAY:
@@ -489,65 +471,61 @@ class Datatable(pd.DataFrame):
         self.columns.name = config.DATATABLE_COLUMN_NAME
         self.index.name = config.DATATABLE_INDEX_NAME
 
-        
-        if ('_timeformat' in self.meta.keys()) and (
-            self.meta['_timeformat'] != '%Y' and self.meta['_timeformat'] != 'Y'
+        if ("_timeformat" in self.meta.keys()) and (
+            self.meta["_timeformat"] != "%Y" and self.meta["_timeformat"] != "Y"
         ):
             self.columns_to_datetime()
 
         self.attrs = self.meta
 
     def __add__(self, other):
-       """
-       Private function to add two dataframes. The added table is converted to
-       the unit of first table.
+        """
+        Private function to add two dataframes. The added table is converted to
+        the unit of first table.
 
-       Parameters
-       ----------
-       other : datatble
-           Data to add.
+        Parameters
+        ----------
+        other : datatble
+            Data to add.
 
-       Returns
-       -------
-       out : datatable
-           DESCRIPTION.
+        Returns
+        -------
+        out : datatable
+            DESCRIPTION.
 
-       """
-       if isinstance(other, (Datatable, pint.Quantity)):
-             
-           if self.meta['unit'] == other.units:
-               factor = 1
-           else:
-               factor = core.getUnit(other.units).to(self.meta['unit']).m
-           if isinstance(other, pint.Quantity):
-               rhs = other.m
-           else:
-               rhs = pd.DataFrame(other * factor)
-           out = Datatable(super(Datatable, self.copy()).__add__(rhs))
+        """
+        if isinstance(other, (Datatable, pint.Quantity)):
+            if self.meta["unit"] == other.units:
+                factor = 1
+            else:
+                factor = core.getUnit(other.units).to(self.meta["unit"]).m
+            if isinstance(other, pint.Quantity):
+                rhs = other.m
+            else:
+                rhs = pd.DataFrame(other * factor)
+            out = Datatable(super(Datatable, self.copy()).__add__(rhs))
 
-           out.meta['unit'] = self.meta['unit']
-           out.meta['source'] = 'calculation'
-           
-       # elif isinstance(ur(df1.meta['unit']),pint.Quantity):
-           
-       else:
-           out = Datatable(super(Datatable, self).__add__(other))
-           out.meta['unit'] = self.meta['unit']
-           out.meta['source'] = 'calculation'
-       return out
+            out.meta["unit"] = self.meta["unit"]
+            out.meta["source"] = "calculation"
+
+        # elif isinstance(ur(df1.meta['unit']),pint.Quantity):
+
+        else:
+            out = Datatable(super(Datatable, self).__add__(other))
+            out.meta["unit"] = self.meta["unit"]
+            out.meta["source"] = "calculation"
+        return out
 
     __radd__ = __add__
-
-
 
     def __finalize__(self, other, method=None, **kwargs):
         """propagate metadata from other to self"""
         # merge operation: using metadata of the left object
-        if method == 'merge':
+        if method == "merge":
             for name in self._metadata:
                 object.__setattr__(self, name, copy(getattr(other.left, name, None)))
         # concat operation: using metadata of the first object
-        elif method == 'concat':
+        elif method == "concat":
             for name in self._metadata:
                 object.__setattr__(self, name, copy(getattr(other.objs[0], name, None)))
         else:
@@ -571,173 +549,169 @@ class Datatable(pd.DataFrame):
         for metaKey in config.REQUIRED_META_FIELDS:
             if (
                 metaKey not in metaDict.keys()
-                or metaDict[metaKey] == ''
+                or metaDict[metaKey] == ""
                 or pd.isna(metaDict[metaKey])
             ):
-
                 # Overwrite with default or empty string
                 if metaKey in config.META_DEFAULTS:
                     metaDict[metaKey] = config.META_DEFAULTS[metaKey]
                 else:
-                    metaDict[metaKey] = ''
+                    metaDict[metaKey] = ""
 
-        self.__setattr__('meta', metaDict.copy())
+        self.__setattr__("meta", metaDict.copy())
 
-        assert core.getUnit(self.meta['unit'])
-        
+        assert core.getUnit(self.meta["unit"])
+
     def __sub__(self, other):
-       """
-       Private function to subract two dataframes. The subracted table is converted to
-       the unit of first table.
+        """
+        Private function to subract two dataframes. The subracted table is converted to
+        the unit of first table.
 
-       Parameters
-       ----------
-       other : datatble
-           Data to substract.
+        Parameters
+        ----------
+        other : datatble
+            Data to substract.
 
-       Returns
-       -------
-       out : datatable
-           DESCRIPTION.
+        Returns
+        -------
+        out : datatable
+            DESCRIPTION.
 
-       """
-       if isinstance(other, (Datatable, pint.Quantity)):
-           if self.meta['unit'] == other.units:
-               factor = 1
-           else:
-               factor = core.getUnit(other.units).to(self.meta['unit']).m
-           if isinstance(other, pint.Quantity):
-               rhs = other.m
-           else:
-               rhs = pd.DataFrame(other * factor)
-           out = Datatable(super(Datatable, self).__sub__(rhs))
-           out.meta['unit'] = self.meta['unit']
-           out.meta['source'] = 'calculation'
-       else:
-           out = Datatable(super(Datatable, self).__sub__(other))
-           out.meta['unit'] = self.meta['unit']
-           out.meta['source'] = 'calculation'
-       return out
+        """
+        if isinstance(other, (Datatable, pint.Quantity)):
+            if self.meta["unit"] == other.units:
+                factor = 1
+            else:
+                factor = core.getUnit(other.units).to(self.meta["unit"]).m
+            if isinstance(other, pint.Quantity):
+                rhs = other.m
+            else:
+                rhs = pd.DataFrame(other * factor)
+            out = Datatable(super(Datatable, self).__sub__(rhs))
+            out.meta["unit"] = self.meta["unit"]
+            out.meta["source"] = "calculation"
+        else:
+            out = Datatable(super(Datatable, self).__sub__(other))
+            out.meta["unit"] = self.meta["unit"]
+            out.meta["source"] = "calculation"
+        return out
 
     def __rsub__(self, other):
-       """
-       Equivalent to __sub__
-       """
-       if isinstance(other, (Datatable, pint.Quantity)):
-           if self.meta['unit'] == other.units:
-               factor = 1
-           else:
-               factor = core.getUnit(other.units).to(self.meta['unit']).m
-           if isinstance(other, pint.Quantity):
-               other = other.m
-           out = Datatable(super(Datatable, self).__rsub__(other * factor))
-           out.meta['unit'] = self.meta['unit']
-           out.meta['source'] = 'calculation'
-       else:
-           out = Datatable(super(Datatable, self).__rsub__(other))
-           out.meta['unit'] = self.meta['unit']
-           out.meta['source'] = 'calculation'
-       return out
+        """
+        Equivalent to __sub__
+        """
+        if isinstance(other, (Datatable, pint.Quantity)):
+            if self.meta["unit"] == other.units:
+                factor = 1
+            else:
+                factor = core.getUnit(other.units).to(self.meta["unit"]).m
+            if isinstance(other, pint.Quantity):
+                other = other.m
+            out = Datatable(super(Datatable, self).__rsub__(other * factor))
+            out.meta["unit"] = self.meta["unit"]
+            out.meta["source"] = "calculation"
+        else:
+            out = Datatable(super(Datatable, self).__rsub__(other))
+            out.meta["unit"] = self.meta["unit"]
+            out.meta["source"] = "calculation"
+        return out
 
     def __mul__(self, other):
-       if isinstance(other, (Datatable, pint.Quantity)):
-           newUnit = core.getUnit(self.meta['unit']) * core.getUnit(other.units)
-           if isinstance(other, pint.Quantity):
-               other = other.m
-           out = Datatable(super(Datatable, self).__mul__(other))
-           out.meta['unit'] = str(newUnit.u)
-           out.meta['source'] = 'calculation'
-           out.values[:] *= newUnit.m
-       else:
-           out = Datatable(super(Datatable, self).__mul__(other))
-           out.meta['unit'] = self.meta['unit']
-           out.meta['source'] = 'calculation'
-       return out
+        if isinstance(other, (Datatable, pint.Quantity)):
+            newUnit = core.getUnit(self.meta["unit"]) * core.getUnit(other.units)
+            if isinstance(other, pint.Quantity):
+                other = other.m
+            out = Datatable(super(Datatable, self).__mul__(other))
+            out.meta["unit"] = str(newUnit.u)
+            out.meta["source"] = "calculation"
+            out.values[:] *= newUnit.m
+        else:
+            out = Datatable(super(Datatable, self).__mul__(other))
+            out.meta["unit"] = self.meta["unit"]
+            out.meta["source"] = "calculation"
+        return out
 
     __rmul__ = __mul__
 
     def __truediv__(self, other):
-       if isinstance(other, (Datatable, pint.Quantity)):
-           newUnit = core.getUnit(self.meta['unit']) / core.getUnit(other.units)
-           if isinstance(other, pint.Quantity):
-               other = other.m
-           out = Datatable(super(Datatable, self).__truediv__(other))
-           out.meta['unit'] = str(newUnit.u)
-           out.meta['source'] = 'calculation'
-           out.values[:] *= newUnit.m
-       else:
-           out = Datatable(super(Datatable, self).__truediv__(other))
-           out.meta['unit'] = self.meta['unit']
-           out.meta['source'] = 'calculation'
-       return out
+        if isinstance(other, (Datatable, pint.Quantity)):
+            newUnit = core.getUnit(self.meta["unit"]) / core.getUnit(other.units)
+            if isinstance(other, pint.Quantity):
+                other = other.m
+            out = Datatable(super(Datatable, self).__truediv__(other))
+            out.meta["unit"] = str(newUnit.u)
+            out.meta["source"] = "calculation"
+            out.values[:] *= newUnit.m
+        else:
+            out = Datatable(super(Datatable, self).__truediv__(other))
+            out.meta["unit"] = self.meta["unit"]
+            out.meta["source"] = "calculation"
+        return out
 
     #    __rtruediv__ = __truediv__
     def __rtruediv__(self, other):
-       if isinstance(other, (Datatable, pint.Quantity)):
-           newUnit = core.getUnit(other.units) / core.getUnit(self.meta['unit'])
-           if isinstance(other, pint.Quantity):
-               other = other.m
-           out = Datatable(super(Datatable, self).__rtruediv__(other))
-           out.meta['unit'] = str(newUnit.u)
-           out.meta['source'] = 'calculation'
-           out.values[:] *= newUnit.m
-       else:
-           out = Datatable(super(Datatable, self).__rtruediv__(other))
-           out.meta['unit'] = str((core.getUnit(self.meta['unit']) ** -1).u)
-           out.meta['source'] = 'calculation'
-       return out
+        if isinstance(other, (Datatable, pint.Quantity)):
+            newUnit = core.getUnit(other.units) / core.getUnit(self.meta["unit"])
+            if isinstance(other, pint.Quantity):
+                other = other.m
+            out = Datatable(super(Datatable, self).__rtruediv__(other))
+            out.meta["unit"] = str(newUnit.u)
+            out.meta["source"] = "calculation"
+            out.values[:] *= newUnit.m
+        else:
+            out = Datatable(super(Datatable, self).__rtruediv__(other))
+            out.meta["unit"] = str((core.getUnit(self.meta["unit"]) ** -1).u)
+            out.meta["source"] = "calculation"
+        return out
 
     def __repr__(self):
-       outStr = """"""
-       if 'ID' in self.meta.keys():
-           outStr += '=== Datatable - ' + self.meta['ID'] + ' ===\n'
-       else:
-           outStr += '=== Datatable ===\n'
-       for key in self.meta.keys():
-           if self.meta[key] is not None and not str(self.meta[key]).startswith('_'):
-               outStr += key + ': ' + str(self.meta[key]) + ' \n'
-       outStr += super(Datatable, self).__repr__()
-       return outStr
+        outStr = """"""
+        if "ID" in self.meta.keys():
+            outStr += "=== Datatable - " + self.meta["ID"] + " ===\n"
+        else:
+            outStr += "=== Datatable ===\n"
+        for key in self.meta.keys():
+            if self.meta[key] is not None and not str(self.meta[key]).startswith("_"):
+                outStr += key + ": " + str(self.meta[key]) + " \n"
+        outStr += super(Datatable, self).__repr__()
+        return outStr
 
     def _repr_html_(self):
-       outStr = """"""
-       if 'ID' in self.meta.keys():
-           outStr += '=== Datatable - ' + self.meta['ID'] + ' ===<br/>\n'
-       else:
-           outStr += '=== Datatable ===<br/>\n'
-       for key in self.meta.keys():
-           if self.meta[key] is not None and not str(self.meta[key]).startswith('_'):
-               outStr += key + ': ' + str(self.meta[key]) + ' <br/>\n'
-       outStr += super(Datatable, self)._repr_html_()
-       return outStr
+        outStr = """"""
+        if "ID" in self.meta.keys():
+            outStr += "=== Datatable - " + self.meta["ID"] + " ===<br/>\n"
+        else:
+            outStr += "=== Datatable ===<br/>\n"
+        for key in self.meta.keys():
+            if self.meta[key] is not None and not str(self.meta[key]).startswith("_"):
+                outStr += key + ": " + str(self.meta[key]) + " <br/>\n"
+        outStr += super(Datatable, self)._repr_html_()
+        return outStr
 
     # private methods
     @property
     def _constructor(self):
         return Datatable
-    
-    def _to_xarray(self):
 
+    def _to_xarray(self):
         return core.xr.DataArray(
             self.values,
             coords=[self.index, self.columns],
-            dims=['space', 'time'],
+            dims=["space", "time"],
             attrs=self.meta,
         )
+
     def _update_meta(self):
         self.meta = core._update_meta(self.meta)
 
     # public methods
-    
+
     def add(self, other, **kwargs):
-        
-        table = Datatable(
-            super(Datatable, self).add(other, **kwargs)
-            )
-            
+        table = Datatable(super(Datatable, self).add(other, **kwargs))
+
         table.meta.update(self.meta)
         return table
-    
+
     def aggregate_region(self, mapping, skipna=False):
         """
         This functions added the aggregates to the table according to the provided
@@ -745,10 +719,10 @@ class Datatable(pd.DataFrame):
 
         Returns the result, but does not inplace add it.
         """
-        #from datatoolbox.tools.for_datatables import aggregate_region
+        # from datatoolbox.tools.for_datatables import aggregate_region
 
         return aggregate_region(self, mapping, skipna)
-    
+
     def append(self, other, **kwargs):
         """
         Append data to the datatable
@@ -769,13 +743,12 @@ class Datatable(pd.DataFrame):
         kwargs.setdefault("sort", True)
 
         if isinstance(other, Datatable):
-
-            if other.meta['entity'] != self.meta['entity']:
+            if other.meta["entity"] != self.meta["entity"]:
                 #                print(other.meta['entity'] )
                 #                print(self.meta['entity'])
-                raise (BaseException('Physical entities do not match, please correct'))
-            if other.units != self.meta['unit']:
-                other = other.convert(self.meta['unit'])
+                raise (BaseException("Physical entities do not match, please correct"))
+            if other.units != self.meta["unit"]:
+                other = other.convert(self.meta["unit"])
 
         out = pd.concat([self, other], **kwargs)
 
@@ -787,11 +760,11 @@ class Datatable(pd.DataFrame):
         }
 
         # overwrite scenario
-        out.meta['scenario'] = (
-            'computed: ' + self.meta['scenario'] + '+' + other.meta['scenario']
+        out.meta["scenario"] = (
+            "computed: " + self.meta["scenario"] + "+" + other.meta["scenario"]
         )
         return out
-    
+
     def clean(self):
         """
         Clean up the dataframe to only recogniszed regions, years and numeric values.
@@ -804,7 +777,7 @@ class Datatable(pd.DataFrame):
 
         """
         return util.cleanDataTable(self)
-    
+
     def copy(self, deep=True):
         """
         Make a copy of this Datatable object Parameters
@@ -820,10 +793,9 @@ class Datatable(pd.DataFrame):
         if deep:
             data = data.copy(deep=True)
         return Datatable(data).__finalize__(self)
-    
+
     def columns_to_datetime(self):
-        self.columns = pd.to_datetime(self.columns, format=self.meta['_timeformat'])
-    
+        self.columns = pd.to_datetime(self.columns, format=self.meta["_timeformat"])
 
     def diff(self, periods=1, axis=0):
         """
@@ -844,13 +816,14 @@ class Datatable(pd.DataFrame):
 
         """
         out = super(Datatable, self).diff(periods=periods, axis=axis)
-        out.meta['unit'] = self.meta['unit']
+        out.meta["unit"] = self.meta["unit"]
 
-        return out    
+        return out
+
     @property
     def units(self):
-        return self.meta['unit']
-    
+        return self.meta["unit"]
+
     def info(self):
         """
         Returns information about the dataframe like shape, index and column
@@ -864,23 +837,25 @@ class Datatable(pd.DataFrame):
         """
         shp = self.shape
         if (len(self.index) == 0) or (len(self.columns) == 0):
-            return 'Empty Datatable'
+            return "Empty Datatable"
         idx_ext = self.index[0], self.index[-1]
         time_ext = self.columns[0], self.columns[-1]
         n_entries = (~self.isnull()).sum().sum()
-        return f'{shp[0]}x{shp[1]} Datatable with {n_entries} entries, index from {idx_ext[0]} to {idx_ext[1]} and time from {time_ext[0]} to {time_ext[0]}'
+        return f"{shp[0]}x{shp[1]} Datatable with {n_entries} entries, index from {idx_ext[0]} to {idx_ext[1]} and time from {time_ext[0]} to {time_ext[0]}"
 
     @classmethod
     def from_multi_indexed_dataframe(cls, df):
-        #find unique index
-        idx_ames_to_meta = [x for x in df.index.names if (len(df.index.unique(x)) ==1) and x !='region']
+        # find unique index
+        idx_ames_to_meta = [
+            x
+            for x in df.index.names
+            if (len(df.index.unique(x)) == 1) and x != "region"
+        ]
         table = cls(df.copy())
-        table.meta = {x : df.index.unique(x)[0] for x in idx_ames_to_meta}
+        table.meta = {x: df.index.unique(x)[0] for x in idx_ames_to_meta}
         table.index = table.index.droplevel(idx_ames_to_meta)
         return table
-    
-    
-    
+
     @classmethod
     def from_pyam(cls, idf, **kwargs):
         """
@@ -923,14 +898,14 @@ class Datatable(pd.DataFrame):
             return meta
 
         meta = {
-            **extract_unique_values(idf.data, pyam.IAMC_IDX, ['region']),
-            **extract_unique_values(idf.meta, idf.meta.columns, ['exclude']),
-        }   
+            **extract_unique_values(idf.data, pyam.IAMC_IDX, ["region"]),
+            **extract_unique_values(idf.meta, idf.meta.columns, ["exclude"]),
+        }
 
         data = idf.data.pivot_table(
-            index=['region'], 
+            index=["region"],
             columns=idf.time_col,
-            aggfunc='sum',
+            aggfunc="sum",
         ).value.rename_axis(  # column name
             columns=None
         )
@@ -962,13 +937,7 @@ class Datatable(pd.DataFrame):
             sheetNames = [sheetNames]
         return read_excel(filepath, sheetNames=sheetNames)
 
-    
-
-
-
-
-
-    def reduce(self, method='linear_piece_wise', eps=1e-6):
+    def reduce(self, method="linear_piece_wise", eps=1e-6):
         """
         Reduce data that is piecewise linear to the core data points (kinks).
         """
@@ -1032,22 +1001,22 @@ class Datatable(pd.DataFrame):
             if append:
                 writer = pd.ExcelWriter(
                     fileName,
-                    engine='openpyxl',
-                    mode='a',
-                    datetime_format='mmm d yyyy hh:mm:ss',
-                    date_format='mmmm dd yyyy',
+                    engine="openpyxl",
+                    mode="a",
+                    datetime_format="mmm d yyyy hh:mm:ss",
+                    date_format="mmmm dd yyyy",
                 )
             else:
                 writer = pd.ExcelWriter(
                     fileName,
-                    engine='xlsxwriter',
-                    datetime_format='mmm d yyyy hh:mm:ss',
-                    date_format='mmmm dd yyyy',
+                    engine="xlsxwriter",
+                    datetime_format="mmm d yyyy hh:mm:ss",
+                    date_format="mmmm dd yyyy",
                 )
 
         metaSeries = pd.Series(
-            data=[''] + list(self.meta.values()) + [''],
-            index=['###META###'] + list(self.meta.keys()) + ['###DATA###'],
+            data=[""] + list(self.meta.values()) + [""],
+            index=["###META###"] + list(self.meta.keys()) + ["###DATA###"],
         )
 
         metaSeries.to_excel(writer, sheet_name=sheetName, header=None, columns=None)
@@ -1073,9 +1042,9 @@ class Datatable(pd.DataFrame):
 
         """
         if fileName is None:
-            fileName = '|'.join([self.meta[key] for key in config.ID_FIELDS]) + '.csv'
+            fileName = "|".join([self.meta[key] for key in config.ID_FIELDS]) + ".csv"
         else:
-            assert fileName[-4:] == '.csv'
+            assert fileName[-4:] == ".csv"
 
         core.csv_writer(fileName, pd.DataFrame(self), self.meta)
 
@@ -1106,16 +1075,16 @@ class Datatable(pd.DataFrame):
         try:
             idf = IamDataFrame(
                 pd.DataFrame(self).rename_axis(index="region").reset_index(),
-                model=meta.get('model', ''),
+                model=meta.get("model", ""),
                 scenario=meta["scenario"],
-                variable=meta['variable'],
-                unit=meta['unit'],
+                variable=meta["variable"],
+                unit=meta["unit"],
             )
         except KeyError as exc:
             raise AssertionError(f"meta does not contain {exc.args[0]}")
 
         # Add model, scenario meta fields
-        for field in ('pathway', 'source', 'source_name', 'source_year'):
+        for field in ("pathway", "source", "source_name", "source_year"):
             if field in meta:
                 idf.set_meta(meta[field], field)
 
@@ -1127,9 +1096,9 @@ class Datatable(pd.DataFrame):
         Depreciated.
 
         """
-        
+
         return self.to_pyam(**kwargs)
-        
+
     def squeeze_index_to_attrs(self):
         """
         Does move all unique index  levels to attrs.
@@ -1142,34 +1111,41 @@ class Datatable(pd.DataFrame):
             This operation can be reversed with table.to_multi_index_dataframe()
 
         """
-        
+
         return core.slim_index(self)
-        
-    def to_multi_index_dataframe(self, 
-                            meta_keys = None,
-                            exclude_meta =['ID', 'creator', 'source_name','source_year'],
-                            ):
+
+    def to_multi_index_dataframe(
+        self,
+        meta_keys=None,
+        exclude_meta=["ID", "creator", "source_name", "source_year"],
+    ):
         """
         Return a new datatable with a mult-index that has all meta data assigned
-        
+
         Parameters
         -------
             exclude_meta: optinal list of meta keys that should be ignored
-        
+
         Returns
         -------
             Datatable
                 New Datatable with multi_index and not meta data.
 
         """
- 
+
         from pandas_indexing import assignlevel
-        
+
         if meta_keys is None:
-            meta_for_index = {x: self.meta[x] for x in sorted(self.meta.keys()) if not x in exclude_meta}
+            meta_for_index = {
+                x: self.meta[x]
+                for x in sorted(self.meta.keys())
+                if x not in exclude_meta
+            }
         else:
-            meta_for_index = {x: self.meta[x] for x in sorted(meta_keys) if x!='region' }
-        
+            meta_for_index = {
+                x: self.meta[x] for x in sorted(meta_keys) if x != "region"
+            }
+
         return assignlevel(self.copy(), **meta_for_index)
 
     def convert(self, newUnit, context=None, suffix_dict=dict(), **new_meta):
@@ -1189,25 +1165,24 @@ class Datatable(pd.DataFrame):
             Datatable converted in the new unit.
 
         """
-        if self.meta['unit'] == newUnit:
+        if self.meta["unit"] == newUnit:
             for key, suffix in suffix_dict.items():
-                self.meta[key] =self.meta[key] +suffix
+                self.meta[key] = self.meta[key] + suffix
             self.meta.update(new_meta)
             return self
 
         dfNew = self.copy()
 
-        factor = core.conversionFactor(self.meta['unit'], newUnit, context)
+        factor = core.conversionFactor(self.meta["unit"], newUnit, context)
 
         dfNew.loc[:] = self.values * factor
-        dfNew.meta['unit'] = newUnit
-        dfNew.meta['modified'] = core.get_time_string()
+        dfNew.meta["unit"] = newUnit
+        dfNew.meta["modified"] = core.get_time_string()
         for key, suffix in suffix_dict.items():
-            dfNew.meta[key] =dfNew.meta[key] +suffix
+            dfNew.meta[key] = dfNew.meta[key] + suffix
         dfNew.meta.update(new_meta)
-        
-        return dfNew
 
+        return dfNew
 
     def interpolate(self, method="linear", add_missing_years=False):
         """
@@ -1229,7 +1204,7 @@ class Datatable(pd.DataFrame):
             Interpolated dataframe.
 
         """
-        #from datatoolbox.tools.for_datatables import interpolate
+        # from datatoolbox.tools.for_datatables import interpolate
 
         if add_missing_years:
             for col in list(range(self.columns.min(), self.columns.max() + 1)):
@@ -1238,8 +1213,6 @@ class Datatable(pd.DataFrame):
             self = self.loc[:, list(range(self.columns.min(), self.columns.max() + 1))]
 
         return interpolate(self, method)
-
-
 
     def filter(self, spaceIDs):
         """
@@ -1273,7 +1246,6 @@ class Datatable(pd.DataFrame):
             Default is forward.
         """
 
-
         if forward:
             t0_years = self.columns[:-1]
             t1_years = self.columns[1:]
@@ -1286,10 +1258,9 @@ class Datatable(pd.DataFrame):
                 columns=t0_years,
                 meta={key: self.meta[key] for key in config.REQUIRED_META_FIELDS},
             )
-            deltaData.meta['entity'] = 'delta_' + deltaData.meta['entity']
+            deltaData.meta["entity"] = "delta_" + deltaData.meta["entity"]
             deltaData.loc[:, :] = t1_data - t0_data
         else:
-
             t1_years = self.columns[1:]
             index = self.index
             t1_data = self.iloc[:, 1:].values
@@ -1300,11 +1271,10 @@ class Datatable(pd.DataFrame):
                 columns=t1_years,
                 meta={key: self.meta[key] for key in config.REQUIRED_META_FIELDS},
             )
-            deltaData.meta['entity'] = 'delta_' + deltaData.meta['entity']
+            deltaData.meta["entity"] = "delta_" + deltaData.meta["entity"]
             deltaData.loc[:, :] = t1_data - t0_data
 
         return deltaData
-
 
     def generateTableID(self):
         """
@@ -1319,7 +1289,7 @@ class Datatable(pd.DataFrame):
         # update meta data required for the ID
         self.meta = core._update_meta(self.meta)
         self.ID = core._createDatabaseID(self.meta)
-        self.meta['ID'] = self.ID
+        self.meta["ID"] = self.ID
         return self.ID
 
     def getTableFilePath(self):
@@ -1332,10 +1302,10 @@ class Datatable(pd.DataFrame):
             DESCRIPTION.
 
         """
-        source = self.meta['source']
+        source = self.meta["source"]
         fileName = core.generate_table_file_name(self.ID)
         return os.path.join(
-            config.PATH_TO_DATASHELF, 'database/', source, 'tables', fileName
+            config.PATH_TO_DATASHELF, "database/", source, "tables", fileName
         )
 
     def getTableFileName(self):
@@ -1347,16 +1317,11 @@ class Datatable(pd.DataFrame):
 
         return core.generate_table_file_name(self.ID)
 
-
     def source(self):
         """
         Return the source of the table
         """
-        return self.meta['source']
-
-    
-
- 
+        return self.meta["source"]
 
 
 class TableSet(dict):
@@ -1381,7 +1346,7 @@ class TableSet(dict):
 
         """
         super(dict, self).__init__()
-        self.inventory = pd.DataFrame(columns=['key'] + config.INVENTORY_FIELDS)
+        self.inventory = pd.DataFrame(columns=["key"] + config.INVENTORY_FIELDS)
 
         if IDList is not None:
             for tableID in IDList:
@@ -1403,7 +1368,7 @@ class TableSet(dict):
         if datatable.ID is None:
             try:
                 datatable.generateTableID()
-            except:
+            except Exception:
                 #                print('Could not generate ID, key used instead')
                 datatable.ID = key
 
@@ -1423,9 +1388,7 @@ class TableSet(dict):
                 self.__setitem__(tableID, table)
 
     def _add_TableSet(self, tableSet):
-
         for tableID, table in tableSet.items():
-
             if tableID in self.keys():
                 self._update(table, tableID)
             else:
@@ -1443,12 +1406,11 @@ class TableSet(dict):
         self.inventory.loc[tableID] = [None for x in config.ID_FIELDS]
 
     def _update(self, table, tableKey):
-
         # make sure the data is compatible
         #        print(table.meta)
         #        print(self[tableKey].meta)
         if table.meta != self[tableKey].meta:
-            raise (BaseException('Trying to update table with different meta'))
+            raise (BaseException("Trying to update table with different meta"))
 
         # update data
         self[tableKey] = pd.concat([self[tableKey], table])
@@ -1474,7 +1436,6 @@ class TableSet(dict):
         assert not ((datatables is None) and (tableID is None))
 
         if datatables is not None:
-
             if isinstance(datatables, list):
                 self._add_list(datatables)
 
@@ -1485,7 +1446,7 @@ class TableSet(dict):
                 self._add_single_table(datatables)
 
             else:
-                print('Data type not recognized.')
+                print("Data type not recognized.")
 
         elif tableID is not None:
             self._add_tableID(tableID)
@@ -1507,10 +1468,9 @@ class TableSet(dict):
         tables = self.copy()
 
         for tableKey in tables.keys():
-
             tables[tableKey].convert(newUnit)
-            tables[tableKey].meta['unit'] = newUnit
-            tables.inventory.loc[tableKey, 'unit'] = newUnit
+            tables[tableKey].meta["unit"] = newUnit
+            tables.inventory.loc[tableKey, "unit"] = newUnit
 
         return tables
 
@@ -1564,12 +1524,12 @@ class TableSet(dict):
                 continue
 
             if field not in self.inventory:
-                raise ValueError(f'filter by `{field}` not supported')
+                raise ValueError(f"filter by `{field}` not supported")
 
             keep &= util.pattern_match(self.inventory[field], pattern, regex=regex)
 
         if level is not None:
-            keep &= self.inventory['variable'].str.count(r"\|") == level
+            keep &= self.inventory["variable"].str.count(r"\|") == level
 
         return self.inventory if keep is True else self.inventory.loc[keep]
 
@@ -1601,12 +1561,11 @@ class TableSet(dict):
             newTableSet[key] = self[key]
 
         return newTableSet
-    
-    
+
     @classmethod
     def from_converter(cls, data):
         return converters.to_tableset(data)
-    
+
     @classmethod
     def from_list(cls, tableList):
         """
@@ -1688,7 +1647,7 @@ class TableSet(dict):
             metaDict,
             sheet_name=sheet_name,
             index=use_index,
-            engine='xlsxwriter',
+            engine="xlsxwriter",
         )
 
         if need_close:
@@ -1714,29 +1673,28 @@ class TableSet(dict):
         if append:
             writer = pd.ExcelWriter(
                 fileName,
-                engine='openpyxl',
-                mode='a',
-                datetime_format='mmm d yyyy hh:mm:ss',
-                date_format='mmmm dd yyyy',
+                engine="openpyxl",
+                mode="a",
+                datetime_format="mmm d yyyy hh:mm:ss",
+                date_format="mmmm dd yyyy",
             )
         else:
             writer = pd.ExcelWriter(
                 fileName,
-                engine='xlsxwriter',
-                datetime_format='mmm d yyyy hh:mm:ss',
-                date_format='mmmm dd yyyy',
+                engine="xlsxwriter",
+                datetime_format="mmm d yyyy hh:mm:ss",
+                date_format="mmmm dd yyyy",
             )
 
         for i, eKey in enumerate(self.keys()):
-            table = self[eKey].dropna(how='all', axis=1).dropna(how='all', axis=0)
-            sheetName = str(i) + table.meta['ID'][:25]
+            table = self[eKey].dropna(how="all", axis=1).dropna(how="all", axis=0)
+            sheetName = str(i) + table.meta["ID"][:25]
             #            print(sheetName)
             table.to_excel(writer=writer, sheetName=sheetName)
 
         writer.close()
 
     def create_country_dataframes(self, countryList=None, timeIdxList=None):
-
         # using first table to get country list
         if countryList is None:
             countryList = self[list(self.keys())[0]].index
@@ -1745,7 +1703,7 @@ class TableSet(dict):
 
         for country in countryList:
             coTables[country] = pd.DataFrame(
-                [], columns=['entity', 'unit', 'source'] + list(range(1500, 2100))
+                [], columns=["entity", "unit", "source"] + list(range(1500, 2100))
             )
 
             for eKey in self.keys():
@@ -1754,18 +1712,17 @@ class TableSet(dict):
                     coTables[country].loc[eKey, :] = table.loc[country]
                 else:
                     coTables[country].loc[eKey, :] = np.nan
-                coTables[country].loc[eKey, 'source'] = table.meta['source']
-                coTables[country].loc[eKey, 'unit'] = table.meta['unit']
+                coTables[country].loc[eKey, "source"] = table.meta["source"]
+                coTables[country].loc[eKey, "unit"] = table.meta["unit"]
 
-            coTables[country] = coTables[country].dropna(axis=1, how='all')
+            coTables[country] = coTables[country].dropna(axis=1, how="all")
 
             if timeIdxList is not None:
-
                 containedList = [
                     x for x in timeIdxList if x in coTables[country].columns
                 ]
                 coTables[country] = coTables[country][
-                    ['source', 'unit'] + containedList
+                    ["source", "unit"] + containedList
                 ]
 
         return coTables
@@ -1821,12 +1778,11 @@ class TableSet(dict):
         return list(meta_columns)
 
     def to_compact_long_format(self, include_id=False, meta_columns=None):
-
         if meta_columns is None:
-            meta_columns = ['region'] + self.get_all_meta_keys()
+            meta_columns = ["region"] + self.get_all_meta_keys()
         # meta_columns = ['region'] + config.INVENTORY_FIELDS
         if include_id:
-            meta_columns.append('ID')
+            meta_columns.append("ID")
 
         long = self.to_LongTable(meta_list=meta_columns)
 
@@ -1837,7 +1793,7 @@ class TableSet(dict):
         for column in meta_columns:
             unique_entries = long.loc[:, column].unique()
             if len(unique_entries) == 1:
-                if unique_entries[0] != '':
+                if unique_entries[0] != "":
                     single_meta[column] = unique_entries[0]
 
                 columns_to_drop.append(column)
@@ -1847,10 +1803,10 @@ class TableSet(dict):
 
         metaDict = dict()
         metaDict.update(single_meta)
-        metaDict.update({'meta_columns': multi_meta})
+        metaDict.update({"meta_columns": multi_meta})
 
         if include_id:
-            long = long.set_index('ID')
+            long = long.set_index("ID")
 
         return long, metaDict
 
@@ -1889,23 +1845,23 @@ class TableSet(dict):
 
         """
         if dimensions is None:
-            dimensions = ['region', 'time']
-            for col in config.ID_FIELDS + ['unit']:
+            dimensions = ["region", "time"]
+            for col in config.ID_FIELDS + ["unit"]:
                 if len(self.inventory.loc[:, col].unique()) > 1:
                     dimensions.append(col)
 
         if "unit" in dimensions:
             raise (
                 BaseException(
-                    'Different units in dataset can not be merged in one xarray'
+                    "Different units in dataset can not be merged in one xarray"
                 )
             )
 
         if not config.AVAILABLE_XARRAY:
-            raise (BaseException('module xarray not available'))
+            raise (BaseException("module xarray not available"))
         return to_XDataArray(self, dimensions)
 
-    def to_xset(self, dimensions=['region', 'time']):
+    def to_xset(self, dimensions=["region", "time"]):
         """
         Convert table set to an xarray data set.
 
@@ -1920,9 +1876,9 @@ class TableSet(dict):
             DESCRIPTION.
 
         """
-        dimensions = ['region', 'time']
+        dimensions = ["region", "time"]
         if not config.AVAILABLE_XARRAY:
-            raise (BaseException('module xarray not available'))
+            raise (BaseException("module xarray not available"))
         return to_XDataSet(self, dimensions)
 
     def to_list(self):
@@ -1940,7 +1896,7 @@ class TableSet(dict):
     def to_LongTable(
         self,
         native_regions=False,
-        meta_list=['variable', 'region', 'scenario', 'model', 'unit'],
+        meta_list=["variable", "region", "scenario", "model", "unit"],
     ):
         tables = []
 
@@ -1951,15 +1907,15 @@ class TableSet(dict):
 
             if isinstance(df.index, pd.MultiIndex):
                 if native_regions:
-                    df = df.reset_index('standard_region', drop=True)
+                    df = df.reset_index("standard_region", drop=True)
                 else:
-                    df = df.reset_index('region', drop=True)
+                    df = df.reset_index("region", drop=True)
 
             for metaKey in meta_list:
-                if metaKey == 'region':
+                if metaKey == "region":
                     inp_dict[metaKey] = df.index
                 else:
-                    inp_dict[metaKey] = df.meta.get(metaKey, '')
+                    inp_dict[metaKey] = df.meta.get(metaKey, "")
 
             try:
                 df = pd.DataFrame(df.assign(**inp_dict)).reset_index(drop=True)
@@ -1980,32 +1936,31 @@ class TableSet(dict):
         return long_df
 
     def to_pyam(self):
-
         import pyam
 
         long_table = self.copy(deep=True).to_LongTable()
         long_table.index.name = None
 
         # make sure that region does not contain any nan values
-        na_mask = long_table['region'].isnull()
+        na_mask = long_table["region"].isnull()
         if config.DEBUG and (sum(na_mask) > 0):
-            print(f'Removing {sum(na_mask)} nan items in region index')
+            print(f"Removing {sum(na_mask)} nan items in region index")
         long_table = long_table[~na_mask]
 
         idf = pyam.IamDataFrame(pd.DataFrame(long_table))
 
         meta = pd.DataFrame([df.meta for df in self.values()])
-        if 'model' not in meta:
-            meta['model'] = ""
-        if 'scenario' not in meta:
-            meta['scenario'] = ""
+        if "model" not in meta:
+            meta["model"] = ""
+        if "scenario" not in meta:
+            meta["scenario"] = ""
         meta = (
             meta[
-                pd.Index(['model', 'scenario', 'pathway']).append(
-                    meta.columns[meta.columns.str.startswith('source')]
+                pd.Index(["model", "scenario", "pathway"]).append(
+                    meta.columns[meta.columns.str.startswith("source")]
                 )
             ]
-            .set_index(['model', 'scenario'])
+            .set_index(["model", "scenario"])
             .drop_duplicates()
         )
 
@@ -2018,11 +1973,10 @@ class TableSet(dict):
     to_IamDataFrame = to_pyam
 
     def plotAvailibility(self, regionList=None, years=None):
-
         avail = 0
         for table in self:
             #            print(table.ID)
-            table.meta['unit'] = ''
+            table.meta["unit"] = ""
             temp = avail * table
             temp.values[~pd.isnull(temp.values)] = 1
             temp.values[pd.isnull(temp.values)] = 0
@@ -2053,30 +2007,30 @@ class DataSet(xr.Dataset):
     """
 
     __slots__ = (
-        '_attrs',
-        '_cache',
-        '_coord_names',
-        '_dims',
-        '_encoding',
-        '_close',
-        '_indexes',
-        '_variables',
+        "_attrs",
+        "_cache",
+        "_coord_names",
+        "_dims",
+        "_encoding",
+        "_close",
+        "_indexes",
+        "_variables",
     )
+
     @classmethod
     def from_converter(cls, data):
         return converters.to_xdataset(data)
-    
-    
+
     @classmethod
     def from_wide_dataframe(
-        cls, data, meta=None, stacked_dims={'pathway': ("model", "scenario")}
+        cls, data, meta=None, stacked_dims={"pathway": ("model", "scenario")}
     ):
         to_merge = list()
-        for (variable, unit), df_ in data.groupby(['variable', 'unit']):
+        for (variable, unit), df_ in data.groupby(["variable", "unit"]):
             # print(df_)
 
             index = df_.index
-            df_ = df_.reset_index(['variable', 'unit'], drop=True)
+            df_ = df_.reset_index(["variable", "unit"], drop=True)
             index, dims = _pack_dimensions(df_.index, **stacked_dims)
             da = (
                 xr.DataArray(df_.set_axis(index).rename_axis(columns="year"))
@@ -2090,9 +2044,8 @@ class DataSet(xr.Dataset):
 
     @classmethod
     def from_pyam(
-        cls, data, meta_dims=None, stacked_dims={'pathway': ("model", "scenario")}
+        cls, data, meta_dims=None, stacked_dims={"pathway": ("model", "scenario")}
     ):
-
         if meta_dims is not None:
             meta = data.meta.loc[:, meta_dims]
             # data, stacked_dims = _add_meta(data, meta, stacked_dims)
@@ -2105,11 +2058,11 @@ class DataSet(xr.Dataset):
         return cls.from_wide_dataframe(data, meta, stacked_dims)
 
     @classmethod
-    def from_query(cls, query, stacked_dims={'pathway': ("model", "scenario")}):
-        #dimensions = ['model', 'scenario', 'region', 'variable', 'source', 'unit']
+    def from_query(cls, query, stacked_dims={"pathway": ("model", "scenario")}):
+        # dimensions = ['model', 'scenario', 'region', 'variable', 'source', 'unit']
         # data = query.as_wide_dataframe(meta_list=dimensions)
         return load_as_xdataset(query, stacked_dims=stacked_dims)
-        #return cls.from_wide_dataframe(data, meta=None, stacked_dims=stacked_dims)
+        # return cls.from_wide_dataframe(data, meta=None, stacked_dims=stacked_dims)
 
 
 class Visualization:
@@ -2121,7 +2074,6 @@ class Visualization:
         self.df = df
 
     def availability(self, regions=None):
-
         if regions is not None:
             available_regions = self.df.index.intersection(regions)
 
@@ -2131,7 +2083,7 @@ class Visualization:
 
             availableRegions = data.index[~data.isnull().all(axis=1)]
         # print(availableRegions)
-        plt.pcolormesh(data, cmap='RdYlGn_r')
+        plt.pcolormesh(data, cmap="RdYlGn_r")
         self._formatTimeCol()
         self._formatSpaceCol(data.index)
         return available_regions
@@ -2157,19 +2109,18 @@ class Visualization:
         plt.yticks(yTickts + 0.5, locations[yTickts])
 
     def plot(self, **kwargs):
-
-        if 'ax' not in kwargs.keys():
-            if 'ID' in self.df.meta.keys():
-                fig = plt.figure(self.df.meta['ID'])
+        if "ax" not in kwargs.keys():
+            if "ID" in self.df.meta.keys():
+                fig = plt.figure(self.df.meta["ID"])
             else:
-                fig = plt.figure('unkown')
+                fig = plt.figure("unkown")
             ax = fig.add_subplot(111)
-            kwargs['ax'] = ax
+            kwargs["ax"] = ax
         self.df.T.plot(**kwargs)
         # print(kwargs['ax'])
         # super(Datatable, self.T).plot(ax=ax)
-        kwargs['ax'].set_title(self.df.meta['entity'])
-        kwargs['ax'].set_ylabel(self.df.meta['unit'])
+        kwargs["ax"].set_title(self.df.meta["entity"])
+        kwargs["ax"].set_ylabel(self.df.meta["unit"])
 
     def html_line(self, fileName=None, paletteName="Category20", returnHandle=False):
         from bokeh.io import show
@@ -2181,11 +2132,11 @@ class Visualization:
         from bokeh.palettes import all_palettes
         from bokeh.models import Legend
 
-        tools_to_show = 'box_zoom,save,hover,reset'
+        tools_to_show = "box_zoom,save,hover,reset"
         plot = figure(
             plot_height=600,
             plot_width=900,
-            toolbar_location='above',
+            toolbar_location="above",
             tools_to_show=tools_to_show,
             # "easy" tooltips in Bokeh 0.13.0 or newer
             tooltips=[("Name", "$name"), ("Aux", "@$name")],
@@ -2195,11 +2146,11 @@ class Visualization:
         # source = ColumnDataSource(self)
         palette = all_palettes[paletteName][20]
 
-        df = pd.DataFrame([], columns=['year'])
-        df['year'] = self.df.columns
+        df = pd.DataFrame([], columns=["year"])
+        df["year"] = self.df.columns
         for spatID in self.df.index:
             df.loc[:, spatID] = self.df.loc[spatID].values
-            df.loc[:, spatID + '_y'] = self.df.loc[spatID].values
+            df.loc[:, spatID + "_y"] = self.df.loc[spatID].values
 
         source = ColumnDataSource(df)
         legend_it = list()
@@ -2210,18 +2161,18 @@ class Visualization:
             coName = dt.mapp.nameOfCountry(spatID)
             # plot.line(x=self.columns, y=self.loc[spatID], source=source, name=spatID)
             c = plot.line(
-                'year',
-                spatID + '_y',
+                "year",
+                spatID + "_y",
                 source=source,
                 name=spatID,
                 line_width=2,
                 line_color=color,
             )
             legend_it.append((coName, [c]))
-        plot.legend.click_policy = 'hide'
+        plot.legend.click_policy = "hide"
         legend = Legend(items=legend_it, location=(0, 0))
-        legend.click_policy = 'hide'
-        plot.add_layout(legend, 'right')
+        legend.click_policy = "hide"
+        plot.add_layout(legend, "right")
         html = file_html(plot, CDN, "my plot")
 
         if returnHandle:
@@ -2230,11 +2181,11 @@ class Visualization:
         if fileName is None:
             show(plot)
         else:
-            with open(fileName, 'w') as f:
+            with open(fileName, "w") as f:
                 f.write(html)
 
     def to_map(self, coList=None, year=None):
-        #%%
+        # %%
         import matplotlib.pyplot as plt
         import cartopy.io.shapereader as shpreader
         import cartopy.crs as ccrs
@@ -2244,15 +2195,14 @@ class Visualization:
         if year is None:
             year = self.df.columns[-1]
         if coList is not None:
-
             df = df.loc[coList, year]
-        cmap = matplotlib.cm.get_cmap('RdYlGn')
+        cmap = matplotlib.cm.get_cmap("RdYlGn")
 
         #        rgba = cmap(0.5)
         norm = matplotlib.colors.Normalize(
             vmin=df.loc[:, year].min(), vmax=df.loc[:, year].max()
         )
-        if 'ID' in list(df.meta.keys()):
+        if "ID" in list(df.meta.keys()):
             fig = plt.figure(figsize=[8, 5], num=self.df.ID)
         else:
             fig = plt.figure(figsize=[8, 5])
@@ -2260,19 +2210,19 @@ class Visualization:
         #        ax.add_feature(cartopy.feature.OCEAN)
 
         shpfilename = shpreader.natural_earth(
-            resolution='110m', category='cultural', name='admin_0_countries'
+            resolution="110m", category="cultural", name="admin_0_countries"
         )
         reader = shpreader.Reader(shpfilename)
         countries = reader.records()
 
         for country in countries:
-            if country.attributes['ISO_A3_EH'] in df.index:
+            if country.attributes["ISO_A3_EH"] in df.index:
                 ax.add_geometries(
                     country.geometry,
                     ccrs.PlateCarree(),
-                    color=cmap(norm(df.loc[country.attributes['ISO_A3_EH'], year])),
-                    label=country.attributes['ISO_A3_EH'],
-                    edgecolor='white',
+                    color=cmap(norm(df.loc[country.attributes["ISO_A3_EH"], year])),
+                    label=country.attributes["ISO_A3_EH"],
+                    edgecolor="white",
                 )
         #            else:
         #                ax.add_geometries(country.geometry, ccrs.PlateCarree(),
@@ -2283,10 +2233,10 @@ class Visualization:
         ax2 = fig.add_axes([0.10, 0.05, 0.85, 0.05])
         #        norm = matplotlib.colors.Normalize(vmin=0,vmax=2)
         cb1 = matplotlib.colorbar.ColorbarBase(
-            ax2, cmap=cmap, norm=norm, orientation='horizontal'
+            ax2, cmap=cmap, norm=norm, orientation="horizontal"
         )
-        cb1.set_label(self.df.meta['unit'])
-        plt.title(self.df.meta['entity'])
+        cb1.set_label(self.df.meta["unit"])
+        plt.title(self.df.meta["entity"])
         plt.show()
 
     #        plt.colorbar()
@@ -2301,11 +2251,11 @@ class Visualization:
         from bokeh.palettes import all_palettes
         from bokeh.models import Legend
 
-        tools_to_show = 'box_zoom,save,hover,reset'
+        tools_to_show = "box_zoom,save,hover,reset"
         plot = figure(
             plot_height=600,
             plot_width=900,
-            toolbar_location='above',
+            toolbar_location="above",
             tools=tools_to_show,
             # "easy" tooltips in Bokeh 0.13.0 or newer
             tooltips=[("Name", "$name"), ("Aux", "@$name")],
@@ -2315,12 +2265,12 @@ class Visualization:
         # source = ColumnDataSource(self)
         palette = all_palettes[paletteName][20]
 
-        df = pd.DataFrame([], columns=['year'])
-        df['year'] = self.df.columns
+        df = pd.DataFrame([], columns=["year"])
+        df["year"] = self.df.columns
 
         for spatID in self.df.index:
             df.loc[:, spatID] = self.df.loc[spatID].values
-            df.loc[:, spatID + '_y'] = self.df.loc[spatID].values
+            df.loc[:, spatID + "_y"] = self.df.loc[spatID].values
 
         source = ColumnDataSource(df)
         legend_it = list()
@@ -2330,15 +2280,15 @@ class Visualization:
             coName = dt.mapp.countries.codes.name.loc[spatID]
             # plot.line(x=self.columns, y=self.loc[spatID], source=source, name=spatID)
             c = plot.circle(
-                'year', spatID + '_y', source=source, name=spatID, color=color
+                "year", spatID + "_y", source=source, name=spatID, color=color
             )
             legend_it.append((coName, [c]))
 
         legend = Legend(items=legend_it, location=(0, 0))
-        legend.click_policy = 'hide'
-        plot.add_layout(legend, 'right')
+        legend.click_policy = "hide"
+        plot.add_layout(legend, "right")
         # p.circle(x, y, size=10, color='red', legend='circle')
-        plot.legend.click_policy = 'hide'
+        plot.legend.click_policy = "hide"
         html = file_html(plot, CDN, "my plot")
 
         if returnHandle:
@@ -2346,17 +2296,17 @@ class Visualization:
         if fileName is None:
             show(plot)
         else:
-            with open(fileName, 'w') as f:
+            with open(fileName, "w") as f:
                 f.write(html)
 
 
 def _try_number_format(x):
     try:
         return int(x)
-    except:
+    except Exception:
         try:
             return float(x)
-        except:
+        except Exception:
             return x
 
 
@@ -2379,57 +2329,55 @@ def read_csv(fileName, native_regions=False):
 
     """
 
-    fid = open(fileName, 'r', encoding='UTF-8')
+    fid = open(fileName, "r", encoding="UTF-8")
 
     assert (fid.readline()) == config.META_DECLARATION
     # print(nMetaData)
 
     meta = dict()
     while True:
-
         line = fid.readline()
         if line == config.DATA_DECLARATION:
             break
         try:
-            key, val = line.replace('\n', '').split(',', maxsplit=1)
-        except:
+            key, val = line.replace("\n", "").split(",", maxsplit=1)
+        except Exception:
             continue
         meta[key] = _try_number_format(val.strip())
         if "unit" not in meta.keys():
             meta["unit"] = ""
 
-    if 'timeformat' in meta.keys():
-        meta['_timeformat'] = meta['timeformat']
-        del meta['timeformat']
+    if "timeformat" in meta.keys():
+        meta["_timeformat"] = meta["timeformat"]
+        del meta["timeformat"]
     # if meta['_timeformat'] == 'Y':
     #     meta['_timeformat'] = '%Y'
     # print(meta)
 
     df = pd.read_csv(fid)
-    
-    #fix for mutant pyam style files #TODO
+
+    # fix for mutant pyam style files #TODO
     cols_to_keep = [x for x in df.columns if x not in meta.keys()]
-    df = df.loc[:,cols_to_keep]
-    
-    if 'standard_region' not in df.columns:
+    df = df.loc[:, cols_to_keep]
+
+    if "standard_region" not in df.columns:
         # backward compatibility
         df = df.set_index(df.columns[0])
     else:
         # new datatable
         if native_regions:
-
-            df = df.set_index(['region', 'standard_region'])
+            df = df.set_index(["region", "standard_region"])
             # if :
             # df = df.drop('standard_region',axis=1)
         else:
-            df = df.set_index(['standard_region', 'region'])
-            df = df.reset_index('region', drop=True)
+            df = df.set_index(["standard_region", "region"])
+            df = df.reset_index("region", drop=True)
             df = df[~df.index.isnull()]
     fid.close()
     df = Datatable(df, meta=meta)
 
-    if ('_timeformat' in meta.keys()) and (
-        meta['_timeformat'] != '%Y' and meta['_timeformat'] != 'Y'
+    if ("_timeformat" in meta.keys()) and (
+        meta["_timeformat"] != "%Y" and meta["_timeformat"] != "Y"
     ):
         df.columns_to_datetime()
     else:
@@ -2439,7 +2387,7 @@ def read_csv(fileName, native_regions=False):
     # removing duplicated entries that might results in different native and standart region definitions
     if sum(dupl_mask) > 0:
         if config.DEBUG:
-            print(f'Removing duplicated {sum(dupl_mask)} entry(ies)')
+            print(f"Removing duplicated {sum(dupl_mask)} entry(ies)")
         df = df.iloc[~dupl_mask, :]
 
     return df  # .drop_duplicates()
@@ -2448,7 +2396,6 @@ def read_csv(fileName, native_regions=False):
 def read_excel(
     fileName, sheetNames=None, use_sheet_name_as_keys=False, force_tableSet=False
 ):
-
     if sheetNames is None:
         xlFile = pd.ExcelFile(fileName)
         sheetNames = xlFile.sheet_names
@@ -2462,7 +2409,7 @@ def read_excel(
             try:
                 for idx in fileContent.index:
                     key, value = fileContent.loc[idx, [0, 1]]
-                    if key == '###DATA###':
+                    if key == "###DATA###":
                         break
 
                     metaDict[key] = value
@@ -2481,10 +2428,9 @@ def read_excel(
                     out.add(dataTable)
 
             except Exception:
-
                 if config.DEBUG:
                     print(traceback.format_exc())
-                print('Failed to read the sheet: {}'.format(sheet))
+                print("Failed to read the sheet: {}".format(sheet))
 
     else:
         sheet = sheetNames[0]
@@ -2493,7 +2439,7 @@ def read_excel(
         if True:
             for idx in fileContent.index:
                 key, value = fileContent.loc[idx, [0, 1]]
-                if key == '###DATA###':
+                if key == "###DATA###":
                     break
 
                 metaDict[key] = value
@@ -2504,17 +2450,17 @@ def read_excel(
                 columns=fileContent.loc[columnIdx, 1:],
                 meta=metaDict,
             )
-            if ('_timeformat' in dataTable.meta.keys()) and (
-                dataTable.meta['_timeformat'] != '%Y'
+            if ("_timeformat" in dataTable.meta.keys()) and (
+                dataTable.meta["_timeformat"] != "%Y"
             ):
                 dataTable.columns_to_datetime()
 
             try:
                 dataTable.generateTableID()
-            except:
-                print('Warning: Meta data incomplete, table ID not generated')
+            except Exception:
+                print("Warning: Meta data incomplete, table ID not generated")
             out = dataTable
-    #        except:
+    #        except Exception:
     #                print('Failed to read the sheet: {}'.format(sheet))
 
     return out
@@ -2533,7 +2479,7 @@ def read_compact_excel(file_name, sheet_name=None):
 
     Raises
     ------
-    
+
         DESCRIPTION.
 
     Returns
@@ -2542,7 +2488,7 @@ def read_compact_excel(file_name, sheet_name=None):
         DESCRIPTION.
 
     """
-    #%%
+    # %%
     if sheet_name is None:
         xlFile = pd.ExcelFile(file_name)
         sheet_names = xlFile.sheet_names
@@ -2553,14 +2499,14 @@ def read_compact_excel(file_name, sheet_name=None):
         fileContent = pd.read_excel(file_name, sheet_name=sheet, header=None)
         metaDict = dict()
 
-        if fileContent.loc[0, 0] != '###META###':
-            raise (BaseException('Undefined format'))
+        if fileContent.loc[0, 0] != "###META###":
+            raise (BaseException("Undefined format"))
 
         # try:
         if True:
             for idx in fileContent.index[1:]:
                 key, value = fileContent.loc[idx, [0, 1]]
-                if key == '###DATA###':
+                if key == "###DATA###":
                     break
 
                 metaDict[key] = value
@@ -2570,39 +2516,35 @@ def read_compact_excel(file_name, sheet_name=None):
             lDf.columns = fileContent.loc[columnIdx, :]
             # lDf.index = fileContent.loc[columnIdx+1:, 0]
 
-            if 'ID' in metaDict['meta_columns']:
-                lDf.loc[:, 'ID'] = fileContent.loc[columnIdx:, 0]
+            if "ID" in metaDict["meta_columns"]:
+                lDf.loc[:, "ID"] = fileContent.loc[columnIdx:, 0]
 
             try:
-                meta_columns = ast.literal_eval(metaDict['meta_columns'])
-            except:
-                meta_columns = metaDict['meta_columns']
+                meta_columns = ast.literal_eval(metaDict["meta_columns"])
+            except Exception:
+                meta_columns = metaDict["meta_columns"]
             if isinstance(meta_columns, str):
-                meta_columns = meta_columns.split(', ')
-            
-            meta_columns.remove('region')
+                meta_columns = meta_columns.split(", ")
+
+            meta_columns.remove("region")
 
             for idx, line in lDf.iterrows():
-
-
-
                 meta = {
-                    x: metaDict[x] for x in metaDict.keys() if x not in ['meta_columns']
+                    x: metaDict[x] for x in metaDict.keys() if x not in ["meta_columns"]
                 }
 
                 for meta_col in meta_columns:
                     if meta_col in line.keys():
                         meta[meta_col] = line[meta_col]
-                region = line.loc['region']
+                region = line.loc["region"]
 
-                if 'ID' in line.index:
-                    ID = line.loc['ID']
+                if "ID" in line.index:
+                    ID = line.loc["ID"]
                 else:
                     try:
                         meta = core._update_meta(meta)
                         ID = core._createDatabaseID(meta)
-                    except:
-
+                    except Exception:
                         ID = config.ID_SEPARATOR.join(
                             [
                                 meta[key]
@@ -2612,19 +2554,18 @@ def read_compact_excel(file_name, sheet_name=None):
                             ]
                         )
                         print(
-                            f'ID could not properly created, fallback to partial ID: {ID}'
+                            f"ID could not properly created, fallback to partial ID: {ID}"
                         )
                 if config.DEBUG:
-                    print(f'meta columns: {meta_columns}')
+                    print(f"meta columns: {meta_columns}")
                     print(
                         f'numerical columns: {list(lDf.columns.difference(meta_columns + ["region"]))}'
                     )
                 numerical_columns = list(
-                    lDf.columns.difference(meta_columns + ['region']).astype(int)
+                    lDf.columns.difference(meta_columns + ["region"]).astype(int)
                 )
 
                 if ID not in out.keys():
-                    
                     table = Datatable(
                         columns=numerical_columns, index=[region], meta=meta
                     )
@@ -2636,7 +2577,7 @@ def read_compact_excel(file_name, sheet_name=None):
 
                 else:
                     line.loc[numerical_columns].astype(float)
-                    factor = core.conversionFactor(meta['unit'], out[ID].meta['unit'])
+                    factor = core.conversionFactor(meta["unit"], out[ID].meta["unit"])
                     out[ID].loc[region, numerical_columns] = (
                         line.loc[numerical_columns].astype(float) * factor
                     )
@@ -2644,41 +2585,38 @@ def read_compact_excel(file_name, sheet_name=None):
 
     return out
 
-    
 
-#%%
+# %%
 class MetaData(dict):
     def __init__(self):
         super(MetaData, self).__init__()
-        self.update({x: '' for x in config.REQUIRED_META_FIELDS})
+        self.update({x: "" for x in config.REQUIRED_META_FIELDS})
 
     def __setitem__(self, key, value):
         super(MetaData, self).__setitem__(key, value)
         super(MetaData, self).__setitem__(
-            'variable',
-            '|'.join(
-                [self[key] for key in ['entity', 'category'] if key in self.keys()]
+            "variable",
+            "|".join(
+                [self[key] for key in ["entity", "category"] if key in self.keys()]
             ),
         )
         super(MetaData, self).__setitem__(
-            'pathway',
-            '|'.join(
-                [self[key] for key in ['scenario', 'model'] if key in self.keys()]
+            "pathway",
+            "|".join(
+                [self[key] for key in ["scenario", "model"] if key in self.keys()]
             ),
         )
         super(MetaData, self).__setitem__(
-            'source',
-            '_'.join(
-                [self[key] for key in ['institution', 'year'] if key in self.keys()]
+            "source",
+            "_".join(
+                [self[key] for key in ["institution", "year"] if key in self.keys()]
             ),
         )
 
 
-#%% Test
+# %% Test
 def _add_required_meta(data, meta, stacked_dims):
-
     for key in stacked_dims.keys():
-
         dims_to_add = list()
         for dim in stacked_dims[key]:
             if dim in data.index.names:
@@ -2695,10 +2633,9 @@ def _add_required_meta(data, meta, stacked_dims):
 
 
 def _add_meta(data, meta, stacked_dims):
-
     data = data.join(meta)
-    
-    stacked_dims.update({'meta': list(meta.columns)})
+
+    stacked_dims.update({"meta": list(meta.columns)})
     idx_names = set(data.index.names).union(list(meta.columns))
     data = data.reset_index().set_index(list(idx_names))
     return data, stacked_dims
@@ -2710,14 +2647,14 @@ def _pack_dimensions(index, **stacked_dims):
     drop_levels = []
 
     for dim, levels in stacked_dims.items():
-        labels = pd.MultiIndex.from_arrays([index.get_level_values(l) for l in levels])
+        labels = pd.MultiIndex.from_arrays([index.get_level_values(x) for x in levels])
         packed_labels[dim] = labels_u = labels.unique()
         packed_values[dim] = pd.Index(labels_u.get_indexer(labels), name=dim)
         drop_levels.extend(levels)
 
     return (
         pd.MultiIndex.from_arrays(
-            [index.get_level_values(l) for l in index.names.difference(drop_levels)]
+            [index.get_level_values(x) for x in index.names.difference(drop_levels)]
             + list(packed_values.values())
         ),
         packed_labels,
@@ -2756,13 +2693,10 @@ def _pack_dimensions(index, **stacked_dims):
 #         packed_labels
 #     )
 
-import xarray as xr
 
-
-
-if __name__ == '__main__':
+if __name__ == "__main__":
     meta = MetaData()
-    meta['entity'] = 'Emissions|CO2'
-    meta['institution'] = 'WDI'
-    meta['year'] = '2020'
+    meta["entity"] = "Emissions|CO2"
+    meta["institution"] = "WDI"
+    meta["year"] = "2020"
     # print(meta)

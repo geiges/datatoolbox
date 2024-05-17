@@ -26,7 +26,14 @@ import numpy as np
 
 from . import config
 from . import core
+
+tt3 = time.time()
+# DATA STRUCTURES
+
 from .data_structures import Datatable, TableSet, read_csv
+
+if config.DEBUG:
+    print("Data structures loaded in {:2.4f} seconds".format(time.time() - tt3))
 
 # from . import mapping as mapp
 # from . import io_tools as io
