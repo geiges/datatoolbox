@@ -6,7 +6,8 @@ Created on Wed May  8 11:25:15 2019
 @author: Andreas Geiges
 """
 
-import os, sys
+import os
+import sys
 import networkx as nx
 from functools import reduce
 from operator import and_
@@ -22,16 +23,18 @@ from datatoolbox import mapping as mapp
 from datatoolbox import core
 from datatoolbox import config
 from datatoolbox import data_structures
-#from datatoolbox.greenhouse_gas_database import GreenhouseGasTable
+
+# from datatoolbox.greenhouse_gas_database import GreenhouseGasTable
 import matplotlib.pylab as plt
 
 import tqdm
 
-#import deprecated as dp
+# import deprecated as dp
 
 # from .tools import kaya_idendentiy_decomposition
 
 logger = logging.getLogger(__name__)
+
 
 try:
     from hdx.location.country import Country
@@ -39,16 +42,16 @@ try:
     def getCountryISO(string):
         # print(string)
         try:
-            string = string.replace('*', '')
+            string = string.replace("*", "")
             results = Country.get_iso3_country_code_fuzzy(string)
             if len(results) > 0:
                 return results[0]
             else:
                 return None
-        except:
-            print('error for: ' + string)
+        except Exception:
+            print("error for: " + string)
 
-except:
+except Exception:
 
     def getCountryISO(string):
         print("the package hdx is not installed, thus this function is not available")
@@ -62,9 +65,6 @@ except:
 # savefig = dp.deprecated(_plt.savefig,
 #                                reason="please import from matplotlib toolkid",
 #                                version='0.4.0')
-
-
-
 
 
 def diff_eps(df1, df2, eps=1e-6):
@@ -86,12 +86,12 @@ def diff_eps(df1, df2, eps=1e-6):
         )
         ne_stacked = diff_mask.stack()
         changed = ne_stacked[ne_stacked]
-        changed.index.names = ['id', 'col']
+        changed.index.names = ["id", "col"]
         difference_locations = np.where(diff_mask)
         changed_from = df1.values[difference_locations]
         changed_to = df2.values[difference_locations]
         return pd.DataFrame(
-            {'from': changed_from, 'to': changed_to}, index=changed.index
+            {"from": changed_from, "to": changed_to}, index=changed.index
         )
 
 
@@ -112,19 +112,19 @@ def diff(df1, df2):
         diff_mask = (df1 != df2) & ~(df1.isnull() & df2.isnull())
         ne_stacked = diff_mask.stack()
         changed = ne_stacked[ne_stacked]
-        changed.index.names = ['id', 'col']
+        changed.index.names = ["id", "col"]
         difference_locations = np.where(diff_mask)
         changed_from = df1.values[difference_locations]
         changed_to = df2.values[difference_locations]
         return pd.DataFrame(
-            {'from': changed_from, 'to': changed_to}, index=changed.index
+            {"from": changed_from, "to": changed_to}, index=changed.index
         )
 
 
 def isUnit(unit):
     try:
         core.getUnit(unit)
-    except:
+    except Exception:
         return False
     else:
         return True
@@ -177,9 +177,9 @@ def cleanDataTable(dataTable):
     #         ", ".join(invalidSpatialIDs)
     #     )
     #     dataTable = dataTable.loc[dataTable.index.difference(invalidSpatialIDs)]
-    if 'standard_region' in dataTable.columns:
-        dataTable = dataTable.reset_index('region').set_index(
-            ['region', 'standard_region']
+    if "standard_region" in dataTable.columns:
+        dataTable = dataTable.reset_index("region").set_index(
+            ["region", "standard_region"]
         )
     dataTable = (
         dataTable.dropna(how="all", axis=1).dropna(how="all", axis=0).astype(float)
@@ -192,7 +192,7 @@ def cleanDataTable(dataTable):
             if key not in config.ID_FIELDS:
                 keysToDelete.append(key)
             else:
-                dataTable.meta[key] = ''
+                dataTable.meta[key] = ""
     for key in keysToDelete:
         del dataTable.meta[key]
 
@@ -204,35 +204,33 @@ def cleanDataTable(dataTable):
 
 
 def identifyCountry(string):
-
     # numeric ISO code
     try:
         numISO = float(string)
-        mask = numISO == mapp.countries.codes['numISO']
+        mask = numISO == mapp.countries.codes["numISO"]
         if mask.any():
             return mapp.countries.index[mask][0]
-    except:
+    except Exception:
         pass
 
     if len(str(string)) == 2:
-        mask = str(string).upper() == mapp.countries.codes['alpha2']
+        mask = str(string).upper() == mapp.countries.codes["alpha2"]
         if mask.any():
             return mapp.countries.codes.index[mask][0]
 
     if len(str(string)) == 3:
-
         if str(string).upper() in mapp.countries.codes.index:
             return string.upper()
 
     try:
         coISO = dt.getCountryISO(string)
         return coISO
-    except:
-        print(f'not matching country found for {string}')
+    except Exception:
+        print(f"not matching country found for {string}")
         return None
 
 
-def convertIndexToISO(table, iso_type='alpha3'):
+def convertIndexToISO(table, iso_type="alpha3"):
     """
     Convert index of a dataframe into iso codes.
 
@@ -258,10 +256,10 @@ def convertIndexToISO(table, iso_type='alpha3'):
     table.index = table.index.map(replaceDict)
     table = table.loc[~table.index.isna(), :]
 
-    if iso_type == 'alpha2':
-        table.index = mapp.countries.codes.loc[table.index, 'alpha2']
-    elif iso_type == 'numISO':
-        table.index = mapp.countries.codes.loc[table.index, 'numISO'].astype(int)
+    if iso_type == "alpha2":
+        table.index = mapp.countries.codes.loc[table.index, "alpha2"]
+    elif iso_type == "numISO":
+        table.index = mapp.countries.codes.loc[table.index, "numISO"].astype(int)
     return table
 
 
@@ -269,13 +267,13 @@ def addCountryNames(table, as_index=False):
     names = list()
     for idx in table.index:
         if idx in mapp.countries.codes.index:
-            names.append(mapp.countries.codes.loc[idx, 'name'])
+            names.append(mapp.countries.codes.loc[idx, "name"])
         else:
             names.append(idx)
     if as_index:
         table.index = names
     else:
-        table.loc[:, 'country_name'] = names
+        table.loc[:, "country_name"] = names
     return table
 
 
@@ -287,25 +285,23 @@ def update_source_from_file(fileName, message=None):
 
 def update_DB_from_folder(folderToRead, message=None):
     fileList = os.listdir(folderToRead)
-    fileList = [file for file in fileList if '.csv' in file[-5:].lower()]
+    fileList = [file for file in fileList if ".csv" in file[-5:].lower()]
 
     tablesToUpdate = dict()
 
     for file in fileList:
         table = dt.read_csv(os.path.join(folderToRead, file))
-        source = table.meta['source']
+        source = table.meta["source"]
         if source in tablesToUpdate.keys():
-
             tablesToUpdate[source].append(table)
         else:
             tablesToUpdate[source] = [table]
     if message is None:
-
-        message = 'External data added from external source by ' + config.CRUNCHER
+        message = "External data added from external source by " + config.CRUNCHER
 
     for source in tablesToUpdate.keys():
         sourceMetaDict = dict()
-        sourceMetaDict['SOURCE_ID'] = source
+        sourceMetaDict["SOURCE_ID"] = source
         dt.commitTables(
             tablesToUpdate[source],
             message=message,
@@ -319,41 +315,37 @@ def update_DB_from_folderV3(folderToRead, message=None, cleanTables=True):
     import math
 
     fileList = os.listdir(folderToRead)
-    fileList = [file for file in fileList if '.csv' in file[-5:].lower()]
+    fileList = [file for file in fileList if ".csv" in file[-5:].lower()]
 
     filesPerCommit = 5000
     nCommits = math.ceil((len(fileList)) / filesPerCommit)
     for nCommit in range(nCommits):
         tablesToUpdate = dict()
         for file in fileList[nCommit * filesPerCommit : (nCommit + 1) * filesPerCommit]:
-
             table = dt.read_csv(os.path.join(folderToRead, file))
-            source = table.meta['source']
+            source = table.meta["source"]
 
             #            if not 'Emissions|CO2|Industrial' in table.ID:
             #                continue
             if source in tablesToUpdate.keys():
-
                 tablesToUpdate[source].append(table)
             else:
                 tablesToUpdate[source] = [table]
 
         if message is None:
-
             message = (
-                'External data added from external source by '
+                "External data added from external source by "
                 + config.CRUNCHER
-                + '{}/{}'.format(nCommit, nCommits)
+                + "{}/{}".format(nCommit, nCommits)
             )
 
         for source in tablesToUpdate.keys():
-
             tablesToUpdate[source] = metaV2_to_meta_V3(tablesToUpdate[source])
         #        return tablesToUpdate
 
         for source in tablesToUpdate.keys():
             sourceMetaDict = dict()
-            sourceMetaDict['SOURCE_ID'] = source
+            sourceMetaDict["SOURCE_ID"] = source
             core.DB.commitTables(
                 tablesToUpdate[source],
                 message=message,
@@ -408,103 +400,103 @@ def update_DB_from_folderV3(folderToRead, message=None, cleanTables=True):
 
 def metaV2_to_meta_V3(tableSet):
     replacementDict = {  #'Capacity': 'Electricity|capacity',
-        'Capacity|Electricity': 'Electricity|capacity',
-        'Heat_output_': 'Heat_output|',
-        'Losses_': 'Losses|',
-        'Final_energy_demand_by_fuel|': 'Final_Energy|Total|',
-        'Final_energy': 'Final_Energy',
-        'Secondary_energy': 'Secondary_Energy',
-        'Emissions|KyotoGHG': 'Emissions|KYOTOGHG_AR4',
-        'Emissions|KYOTOGHG': 'Emissions|KYOTOGHG',
-        'Emission|KYOTO_GHG_AR4': 'Emissions|KYOTOGHG_AR4',
-        'Emission|KYOTOGHG': 'Emissions|KYOTOGHG_AR4',
-        'Emissions|Kyoto Gases|AR5-GWP100': 'Emissions|KYOTOGHG_AR5',
-        'Emission|KYOTO_GHG_AR4': 'Emissions|KYOTOGHG_AR4',
-        'Emissions_KYOTOGHGAR4': 'Emissions|KYOTOGHG_AR4',
-        'Emissions|Kyoto Gases|AR4-GWP10': 'Emissions|KYOTOGHG_AR4',
-        'Emissions|KYOTOGHG_AR40': 'Emissions|KYOTOGHG_AR4',
-        'Emissions_KYOTOGHG_AR4': 'Emissions|KYOTOGHG_AR4',
-        'Emissions|Kyoto_Gases': 'Emissions|KYOTOGHG',
-        'Emissions|Fuel|CO2': 'Emissions|CO2|Fuel',
-        'Emissions|Fuel_CO2': 'Emissions|CO2|Fuel',
-        'Exports_': 'Exports|',
-        'population_total': 'Population',
-        'population': 'Population',
-        'gdp_ppp': 'GDP|PPP',
-        'gdp_pp': 'GDP|PPP',
-        'GDP_PPP': 'GDP|PPP',
-        'GDP_MER': 'GDP|MER',
-        'Emissions_CH4': 'Emissions|CH4',
-        'Emissions_CO2': 'Emissions|CO2',
-        'Emissions_CO2_energy': 'Emissions|CO2|Energy',
-        'Emissions|CO2_energy': 'Emissions|CO2|Energy',
-        'Emissions|HFCS': 'Emissions|HFCs',
-        'Emissions|PFCS': 'Emissions|PFCs',
-        'Electricity_output': 'Electricity_generation',
-        'Electricity_output ': 'Electricity_generation',
-        'Elect_Capacity': 'Electricity_capacity',
-        'Electrical_capacity': 'Electricity_capacity',
-        'Electrical|capacity': 'Electricity_capacity',
-        'Electricity|capacity ': 'Electricity_capacity',
-        'Electricity»generation': 'Electricity_generation',
-        'Electricity»genertation ': 'Electricity_generation',
-        'Elect_Generation': 'Electricity_generation',
-        'Electricity_and_heat_generation': 'Electricity&Heat_generation',
-        'Price_': 'Price|',
-        'Primary_Energy_': 'Primary_Energy|',
-        'Primary_energy': 'Primary_Energy',
-        'Production_': 'Production|',
-        'Stock_changes_': 'Stock_changes|',
-        'Transfers_': 'Transfers|',
-        'Total_PE_supply_': 'Total_PE_supply|',
-        'Total_consumption_': 'Total_consumption|',
-        'Emissions_per_capita': 'Emissions_per_capita',
+        "Capacity|Electricity": "Electricity|capacity",
+        "Heat_output_": "Heat_output|",
+        "Losses_": "Losses|",
+        "Final_energy_demand_by_fuel|": "Final_Energy|Total|",
+        "Final_energy": "Final_Energy",
+        "Secondary_energy": "Secondary_Energy",
+        "Emissions|KyotoGHG": "Emissions|KYOTOGHG_AR4",
+        "Emissions|KYOTOGHG": "Emissions|KYOTOGHG",
+        "Emission|KYOTO_GHG_AR4": "Emissions|KYOTOGHG_AR4",
+        "Emission|KYOTOGHG": "Emissions|KYOTOGHG_AR4",
+        "Emissions|Kyoto Gases|AR5-GWP100": "Emissions|KYOTOGHG_AR5",
+        "Emission|KYOTO_GHG_AR4": "Emissions|KYOTOGHG_AR4",
+        "Emissions_KYOTOGHGAR4": "Emissions|KYOTOGHG_AR4",
+        "Emissions|Kyoto Gases|AR4-GWP10": "Emissions|KYOTOGHG_AR4",
+        "Emissions|KYOTOGHG_AR40": "Emissions|KYOTOGHG_AR4",
+        "Emissions_KYOTOGHG_AR4": "Emissions|KYOTOGHG_AR4",
+        "Emissions|Kyoto_Gases": "Emissions|KYOTOGHG",
+        "Emissions|Fuel|CO2": "Emissions|CO2|Fuel",
+        "Emissions|Fuel_CO2": "Emissions|CO2|Fuel",
+        "Exports_": "Exports|",
+        "population_total": "Population",
+        "population": "Population",
+        "gdp_ppp": "GDP|PPP",
+        "gdp_pp": "GDP|PPP",
+        "GDP_PPP": "GDP|PPP",
+        "GDP_MER": "GDP|MER",
+        "Emissions_CH4": "Emissions|CH4",
+        "Emissions_CO2": "Emissions|CO2",
+        "Emissions_CO2_energy": "Emissions|CO2|Energy",
+        "Emissions|CO2_energy": "Emissions|CO2|Energy",
+        "Emissions|HFCS": "Emissions|HFCs",
+        "Emissions|PFCS": "Emissions|PFCs",
+        "Electricity_output": "Electricity_generation",
+        "Electricity_output ": "Electricity_generation",
+        "Elect_Capacity": "Electricity_capacity",
+        "Electrical_capacity": "Electricity_capacity",
+        "Electrical|capacity": "Electricity_capacity",
+        "Electricity|capacity ": "Electricity_capacity",
+        "Electricity»generation": "Electricity_generation",
+        "Electricity»genertation ": "Electricity_generation",
+        "Elect_Generation": "Electricity_generation",
+        "Electricity_and_heat_generation": "Electricity&Heat_generation",
+        "Price_": "Price|",
+        "Primary_Energy_": "Primary_Energy|",
+        "Primary_energy": "Primary_Energy",
+        "Production_": "Production|",
+        "Stock_changes_": "Stock_changes|",
+        "Transfers_": "Transfers|",
+        "Total_PE_supply_": "Total_PE_supply|",
+        "Total_consumption_": "Total_consumption|",
+        "Emissions_per_capita": "Emissions_per_capita",
     }
 
     entityList = [
-        'Electricity|generation|',
-        'Electricity|capacity|',
-        'Electricity&Heat|generation|',
-        'Emissions|KYOTOGHG_AR4|',
-        'Emissions|KYOTOGHG_AR5|',
-        'Emissions|KYOTOGHG|',
-        'Emissions|BC|',
-        'Emissions|CO2|',
-        'Emissions|CH4|',
-        'Emissions|NH3|',
-        'Emissions|N2O|',
-        'Emissions|NF3|',
-        'Emissions|NOx|',
-        'Emissions|HFCs|',
-        'Emissions|OC|',
-        'Emissions|SF6|',
-        'Emissions|PFCs|',
-        'Emissions|VOC|',
-        'Exports|',
-        'Final_Energy|',
-        'Investment|',
-        'GDP|PPP|constant|',
-        'GDP|PPP|current|',
-        'GDP|MER|',
-        'Heat_output|',
-        'Secondary_Energy|',
-        'Stock_changes|',
-        'Transfers|',
-        'Total_consumption|',
-        'Population|',
-        'Primary_Energy|',
-        'Price|',
-        'Production|',
+        "Electricity|generation|",
+        "Electricity|capacity|",
+        "Electricity&Heat|generation|",
+        "Emissions|KYOTOGHG_AR4|",
+        "Emissions|KYOTOGHG_AR5|",
+        "Emissions|KYOTOGHG|",
+        "Emissions|BC|",
+        "Emissions|CO2|",
+        "Emissions|CH4|",
+        "Emissions|NH3|",
+        "Emissions|N2O|",
+        "Emissions|NF3|",
+        "Emissions|NOx|",
+        "Emissions|HFCs|",
+        "Emissions|OC|",
+        "Emissions|SF6|",
+        "Emissions|PFCs|",
+        "Emissions|VOC|",
+        "Exports|",
+        "Final_Energy|",
+        "Investment|",
+        "GDP|PPP|constant|",
+        "GDP|PPP|current|",
+        "GDP|MER|",
+        "Heat_output|",
+        "Secondary_Energy|",
+        "Stock_changes|",
+        "Transfers|",
+        "Total_consumption|",
+        "Population|",
+        "Primary_Energy|",
+        "Price|",
+        "Production|",
     ]
 
     scenarioReplacementDict = {
-        'historic': 'Historic',
-        'Historical': 'Historic',
-        'historical': 'Historic',
-        'History': 'Historic',
-        'HISTCR': 'Historic|country_reported',
-        'HISTTP': 'Historic|third_party',
-        'computed historic': 'Historic|computed',
+        "historic": "Historic",
+        "Historical": "Historic",
+        "historical": "Historic",
+        "History": "Historic",
+        "HISTCR": "Historic|country_reported",
+        "HISTTP": "Historic|third_party",
+        "computed historic": "Historic|computed",
     }
 
     # inventory.category = None
@@ -517,103 +509,102 @@ def metaV2_to_meta_V3(tableSet):
     for table in tqdm.tqdm(tableSet):
         #        table = tableSet[tableID]
         for string, newString in replacementDict.items():
-            table.meta['entity'] = table.meta['entity'].replace(string, newString)
+            table.meta["entity"] = table.meta["entity"].replace(string, newString)
 
         for entity in entityList:
-            if table.meta['entity'].startswith(entity):
-                if 'category' in table.meta:
-                    table.meta['category'] = '|'.join(
+            if table.meta["entity"].startswith(entity):
+                if "category" in table.meta:
+                    table.meta["category"] = "|".join(
                         [
-                            table.meta['entity'].replace(entity, ''),
-                            table.meta['category'],
+                            table.meta["entity"].replace(entity, ""),
+                            table.meta["category"],
                         ]
-                    ).lstrip('|')
+                    ).lstrip("|")
                 else:
-                    table.meta['category'] = table.meta['entity'].replace(entity, '')
-                table.meta['entity'] = entity.rstrip('|')
+                    table.meta["category"] = table.meta["entity"].replace(entity, "")
+                table.meta["entity"] = entity.rstrip("|")
 
         for scenario in scenarioReplacementDict.keys():
-            table.meta['scenario'] = table.meta['scenario'].replace(
+            table.meta["scenario"] = table.meta["scenario"].replace(
                 scenario, scenarioReplacementDict[scenario]
             )
 
-        if 'model' in table.meta.keys() and (
-            table.meta['model'] in table.meta['scenario']
+        if "model" in table.meta.keys() and (
+            table.meta["model"] in table.meta["scenario"]
         ):
-            table.meta['scenario'] = (
-                table.meta['scenario'].replace(table.meta['model'], '').rstrip('|')
+            table.meta["scenario"] = (
+                table.meta["scenario"].replace(table.meta["model"], "").rstrip("|")
             )
             table.generateTableID()
 
-        sourceSplit = table.meta['source'].split('_')
+        sourceSplit = table.meta["source"].split("_")
         if len(sourceSplit) == 2:
-            table.meta['source_name'], table.meta['source_year'] = sourceSplit
+            table.meta["source_name"], table.meta["source_year"] = sourceSplit
         else:
-            if table.meta['source'].startswith('CAT'):
-                table.meta['source_name'] = 'CAT'
-                table.meta['source_year'] = table.meta['source'].replace('CAT_', '')
-            elif table.meta['source'].startswith('CA_NDCA'):
-                table.meta['source_name'] = 'CA_NDCA'
-                table.meta['source_year'] = table.meta['source'].replace('CA_NDCA_', '')
-            elif table.meta['source'].startswith('AIM_SSPx_DATA'):
-                table.meta['source_name'] = 'AIM_SSPx_DATA'
-                table.meta['source_year'] = table.meta['source'].replace(
-                    'AIM_SSPx_DATA_', ''
+            if table.meta["source"].startswith("CAT"):
+                table.meta["source_name"] = "CAT"
+                table.meta["source_year"] = table.meta["source"].replace("CAT_", "")
+            elif table.meta["source"].startswith("CA_NDCA"):
+                table.meta["source_name"] = "CA_NDCA"
+                table.meta["source_year"] = table.meta["source"].replace("CA_NDCA_", "")
+            elif table.meta["source"].startswith("AIM_SSPx_DATA"):
+                table.meta["source_name"] = "AIM_SSPx_DATA"
+                table.meta["source_year"] = table.meta["source"].replace(
+                    "AIM_SSPx_DATA_", ""
                 )
-            elif table.meta['source'].startswith('CA_NDCA'):
-                table.meta['source_name'] = 'CA_NDCA'
-                table.meta['source_year'] = table.meta['source'].replace('CA_NDCA_', '')
-            elif table.meta['source'].startswith('IEA_CO2_FUEL'):
-                table.meta['source_name'] = 'IEA_CO2_FUEL'
-                table.meta['source_year'] = table.meta['source'].replace(
-                    'IEA_CO2_FUEL_', ''
+            elif table.meta["source"].startswith("CA_NDCA"):
+                table.meta["source_name"] = "CA_NDCA"
+                table.meta["source_year"] = table.meta["source"].replace("CA_NDCA_", "")
+            elif table.meta["source"].startswith("IEA_CO2_FUEL"):
+                table.meta["source_name"] = "IEA_CO2_FUEL"
+                table.meta["source_year"] = table.meta["source"].replace(
+                    "IEA_CO2_FUEL_", ""
                 )
-            elif table.meta['source'].startswith('IEA_WEB'):
-                table.meta['source_name'] = 'IEA_WEB'
-                table.meta['source_year'] = table.meta['source'].replace('IEA_WEB_', '')
-            elif table.meta['source'].startswith('SDG_DB'):
-                table.meta['source_name'] = 'SDG_DB'
-                table.meta['source_year'] = table.meta['source'].replace('SDG_DB_', '')
+            elif table.meta["source"].startswith("IEA_WEB"):
+                table.meta["source_name"] = "IEA_WEB"
+                table.meta["source_year"] = table.meta["source"].replace("IEA_WEB_", "")
+            elif table.meta["source"].startswith("SDG_DB"):
+                table.meta["source_name"] = "SDG_DB"
+                table.meta["source_year"] = table.meta["source"].replace("SDG_DB_", "")
 
-            elif table.meta['source'].startswith('SSP_DB'):
-                table.meta['source_name'] = 'SSP_DB'
-                table.meta['source_year'] = table.meta['source'].replace('SSP_DB_', '')
+            elif table.meta["source"].startswith("SSP_DB"):
+                table.meta["source_name"] = "SSP_DB"
+                table.meta["source_year"] = table.meta["source"].replace("SSP_DB_", "")
 
-            elif table.meta['source'].startswith('UNFCCC_CRF'):
-                table.meta['source_name'] = 'UNFCCC_CRF'
-                table.meta['source_year'] = table.meta['source'].replace(
-                    'UNFCCC_CRF_', ''
+            elif table.meta["source"].startswith("UNFCCC_CRF"):
+                table.meta["source_name"] = "UNFCCC_CRF"
+                table.meta["source_year"] = table.meta["source"].replace(
+                    "UNFCCC_CRF_", ""
                 )
 
-            elif table.meta['source'].startswith('UN_WPP'):
-                table.meta['source_name'] = 'UN_WPP'
-                table.meta['source_year'] = table.meta['source'].replace('UN_WPP', '')
+            elif table.meta["source"].startswith("UN_WPP"):
+                table.meta["source_name"] = "UN_WPP"
+                table.meta["source_year"] = table.meta["source"].replace("UN_WPP", "")
 
         outList.append(table)
 
     return outList
 
 
-
 def zipExport(IDList, fileName):
     from zipfile import ZipFile
 
-    folder = os.path.join(config.PATH_TO_DATASHELF, 'exports/')
+    folder = os.path.join(config.PATH_TO_DATASHELF, "exports/")
     os.makedirs(folder, exist_ok=True)
 
     #    root = config.PATH_TO_DATASHELF
 
     sources = dt.find().loc[IDList].source.unique()
     sourceMeta = dt.core.DB.sources.loc[sources]
-    sourceMeta.to_csv(os.path.join(folder, 'sources.csv'))
-    zipObj = ZipFile(os.path.join(folder, fileName), 'w')
-    zipObj.write(os.path.join(folder, 'sources.csv'), './sources.csv')
+    sourceMeta.to_csv(os.path.join(folder, "sources.csv"))
+    zipObj = ZipFile(os.path.join(folder, fileName), "w")
+    zipObj.write(os.path.join(folder, "sources.csv"), "./sources.csv")
     for ID in tqdm.tqdm(IDList):
         # Add multiple files to the zip
         tablePath = dt.core.DB._getPathOfTable(ID)
         csvFileName = os.path.basename(tablePath)
 
-        zipObj.write(tablePath, os.path.join('./data/', csvFileName))
+        zipObj.write(tablePath, os.path.join("./data/", csvFileName))
     #        zipObj.write(tablePath, os.path.relpath(os.path.join(root, file), os.path.join(tablePath, '..')))
 
     # close the Zip File
@@ -621,53 +612,45 @@ def zipExport(IDList, fileName):
 
 
 def update_DB_from_zip_toV3(filePath, cleanTables=True):
-
-    
     from zipfile import ZipFile
     import shutil
 
-    zf = ZipFile(filePath, 'r')
+    zf = ZipFile(filePath, "r")
 
-    tempFolder = os.path.join(config.PATH_TO_DATASHELF, 'temp/')
+    tempFolder = os.path.join(config.PATH_TO_DATASHELF, "temp/")
     shutil.rmtree(tempFolder, ignore_errors=True)
     os.makedirs(tempFolder)
     zf.extractall(tempFolder)
     zf.close()
 
-    update_source_from_file(os.path.join(tempFolder, 'sources.csv'))
+    update_source_from_file(os.path.join(tempFolder, "sources.csv"))
     tablesToUpdate = update_DB_from_folderV3(
-        os.path.join(tempFolder, 'data'),
-        message='DB update from ' + os.path.basename(filePath),
+        os.path.join(tempFolder, "data"),
+        message="DB update from " + os.path.basename(filePath),
     )
     return tablesToUpdate
 
 
 def update_DB_from_zip(filePath):
-
-    
     from zipfile import ZipFile
     import shutil
 
-    zf = ZipFile(filePath, 'r')
+    zf = ZipFile(filePath, "r")
 
-    tempFolder = os.path.join(config.PATH_TO_DATASHELF, 'temp/')
+    tempFolder = os.path.join(config.PATH_TO_DATASHELF, "temp/")
     shutil.rmtree(tempFolder, ignore_errors=True)
     os.makedirs(tempFolder)
     zf.extractall(tempFolder)
     zf.close()
 
-    update_source_from_file(os.path.join(tempFolder, 'sources.csv'))
+    update_source_from_file(os.path.join(tempFolder, "sources.csv"))
     update_DB_from_folder(
-        os.path.join(tempFolder, 'data'),
-        message='DB update from ' + os.path.basename(filePath),
+        os.path.join(tempFolder, "data"),
+        message="DB update from " + os.path.basename(filePath),
     )
 
 
-
-
-
-def forAll(funcHandle, subset='scenario', source='IAMC15_2019_R2'):
-
+def forAll(funcHandle, subset="scenario", source="IAMC15_2019_R2"):
     outTables = list()
     success = dict()
     if subset == "scenario":
@@ -676,9 +659,9 @@ def forAll(funcHandle, subset='scenario', source='IAMC15_2019_R2'):
         for scenario in scenarios:
             try:
                 outTables.append(funcHandle(scenario))
-                print('{} run successfully'.format(scenario))
+                print("{} run successfully".format(scenario))
                 success[scenario] = True
-            except:
+            except Exception:
                 # print('{} failed to run'.format(scenario))
                 success[scenario] = False
                 pass
@@ -689,17 +672,14 @@ import csv
 
 
 def dict_to_csv(dictionary, filePath):
-
-    with open(filePath, 'w', newline='') as file:
+    with open(filePath, "w", newline="") as file:
         writer = csv.writer(file)
         for key, val in dictionary.items():
             writer.writerow([key, val])
 
 
-
 def csv_to_dict(filePath):
-
-    with open(filePath, 'r', newline='') as file:
+    with open(filePath, "r", newline="") as file:
         reader = csv.reader(file)
         mydict = dict()
         for row in reader:
@@ -713,14 +693,13 @@ def aggregate_table_to_region(table, mapping):
     # TODO remove soon
     raise (
         Warning(
-            'Depricated soon. Please use new implementaion in datatoolbox.tools.for_datatables'
+            "Depricated soon. Please use new implementaion in datatoolbox.tools.for_datatables"
         )
     )
 
     missingCountryDict = dict()
 
     for region in mapping.listAll():
-
         missingCountries = set(mapping.membersOf(region)) - set(table.index)
         #                print('missing countries: {}'.format(missingCountries))
         missingCountryDict[region] = list(missingCountries)
@@ -737,7 +716,6 @@ def aggregate_tableset_to_region(tableSet, mapping):
     missingCountryDf = pd.DataFrame(columns=mapping.listAll())
 
     for tableKey in tableSet.keys():
-
         for region in mapping.listAll():
             #                print(region)
 
@@ -759,15 +737,12 @@ def aggregate_tableset_to_region(tableSet, mapping):
     return tableSet, missingCountryDf
 
 
-import matplotlib.pylab as plt
-
-
 def plotTables(tableList, countryList):
     fig = plt.figure(1)
     plt.clf()
     NUM_COLORS = len(countryList)
 
-    cm = plt.get_cmap('gist_rainbow')
+    cm = plt.get_cmap("gist_rainbow")
     coList = [cm(1.0 * i / NUM_COLORS) for i in range(NUM_COLORS)]
     #    fig = plt.figure()
     #    ax = fig.add_subplot(111)
@@ -810,7 +785,7 @@ def pattern_match(
     for pat in patterns:
         if isinstance(pat, str):
             if not regex:
-                pat = shell_pattern_to_regex(pat) + '$'
+                pat = shell_pattern_to_regex(pat) + "$"
             matches |= data.str.match(pat, na=False)
         else:
             matches |= data == pat
@@ -822,29 +797,28 @@ def shell_pattern_to_regex(s):
     """Escape characters with specific regexp use"""
     return (
         str(s)
-        .replace('|', r'\|')
-        .replace('.', r'\.')  # `.` has to be replaced before `*`
-        .replace('**', '__starstar__')  # temporarily __starstar__
-        .replace('*', r'[^|]*')
-        .replace('__starstar__', r'.*')
-        .replace('+', r'\+')
-        .replace('(', r'\(')
-        .replace(')', r'\)')
-        .replace('$', r'\$')
+        .replace("|", r"\|")
+        .replace(".", r"\.")  # `.` has to be replaced before `*`
+        .replace("**", "__starstar__")  # temporarily __starstar__
+        .replace("*", r"[^|]*")
+        .replace("__starstar__", r".*")
+        .replace("+", r"\+")
+        .replace("(", r"\(")
+        .replace(")", r"\)")
+        .replace("$", r"\$")
     )
 
 
 def fix_source_inconsistency(sourceID):
-    gitManager = dt.core.DB.gitManager.__dict__['repositories'][sourceID]
+    gitManager = dt.core.DB.gitManager.__dict__["repositories"][sourceID]
     gitManager.git.execute(["git", "add", "tables/*"])
-    dt.core.DB.gitManager.sources.loc[
-        'IEA_WEB_2020', 'git_commit_hash'
-    ] = gitManager.commit().hexsha
-    dt.core.DB.gitManager.commit('inconsistent fix')
+    dt.core.DB.gitManager.sources.loc["IEA_WEB_2020", "git_commit_hash"] = (
+        gitManager.commit().hexsha
+    )
+    dt.core.DB.gitManager.commit("inconsistent fix")
 
 
 def _create_sandbox_tables(sourceID, random_seed):
-    
     #    import datatoolbox as dt
     import numpy as np
 
@@ -852,60 +826,60 @@ def _create_sandbox_tables(sourceID, random_seed):
 
     tables = list()
     source_meta = {
-        'SOURCE_ID': sourceID,
-        'collected_by': 'Hard worker 1',
-        'date': core.get_date_string(),
-        'source_url': 'www.www.www',
-        'licence': 'open access',
+        "SOURCE_ID": sourceID,
+        "collected_by": "Hard worker 1",
+        "date": core.get_date_string(),
+        "source_url": "www.www.www",
+        "licence": "open access",
     }
 
     meta = {
-        'entity': 'Emissions|CO2',
-        'category': 'Total',
-        'model': None,
-        'scenario': 'Historic',
-        'source': sourceID,
-        'unit': 'Mt CO2',
+        "entity": "Emissions|CO2",
+        "category": "Total",
+        "model": None,
+        "scenario": "Historic",
+        "source": sourceID,
+        "unit": "Mt CO2",
     }
 
     table = data_structures.Datatable(
         np.random.randint(0, 20, [3, 21]),
         columns=list(range(2000, 2021)),
-        index=['World', 'Asia', 'ZAF'],
+        index=["World", "Asia", "ZAF"],
         meta=meta,
     ).astype(float)
     tables.append(table)
 
     meta = {
-        'entity': 'Emissions|CO2',
-        'category': 'Total',
-        'scenario': 'Medium',
-        'model': 'Projection',
-        'source': sourceID,
-        'unit': 'Mt CO2',
+        "entity": "Emissions|CO2",
+        "category": "Total",
+        "scenario": "Medium",
+        "model": "Projection",
+        "source": sourceID,
+        "unit": "Mt CO2",
     }
 
     table = data_structures.Datatable(
         np.random.randint(20, 30, [3, 31]),
         columns=list(range(2020, 2051)),
-        index=['World', 'Asia', 'ZAF'],
+        index=["World", "Asia", "ZAF"],
         meta=meta,
     ).astype(float)
     tables.append(table)
 
     meta = {
-        'entity': 'Emissions|CO2',
-        'category': 'Total_excl_LULUCF',
-        'scenario': None,
-        'model': 'Historic',
-        'source_name': sourceID,
-        'unit': 'Mt CO2',
+        "entity": "Emissions|CO2",
+        "category": "Total_excl_LULUCF",
+        "scenario": None,
+        "model": "Historic",
+        "source_name": sourceID,
+        "unit": "Mt CO2",
     }
 
     table = data_structures.Datatable(
         np.random.randint(0, 15, [3, 21]),
         columns=list(range(2000, 2021)),
-        index=['World', 'Asia', 'ZAF'],
+        index=["World", "Asia", "ZAF"],
         meta=meta,
     ).astype(float)
     tables.append(table)
@@ -918,33 +892,32 @@ def _create_sandbox_tables(sourceID, random_seed):
 # open files
 openers = dict()
 
-operation_systems_supported = ['Linux', 'Darwin']
+operation_systems_supported = ["Linux", "Darwin"]
 # excel
-openers['xlsx'] = dict()
-openers['xlsx']['Linux'] = 'libreoffice'
-openers['xlsx']['Darwin'] = 'open -a "Microsoft Excel"'
+openers["xlsx"] = dict()
+openers["xlsx"]["Linux"] = "libreoffice"
+openers["xlsx"]["Darwin"] = 'open -a "Microsoft Excel"'
 
-openers['docx'] = dict()
-openers['docx']['Linux'] = 'libreoffice'
-openers['docx']['Darwin'] = 'open -a "Microsoft Word"'
+openers["docx"] = dict()
+openers["docx"]["Linux"] = "libreoffice"
+openers["docx"]["Darwin"] = 'open -a "Microsoft Word"'
 
 
 def open_file(path):
-
-    suffix = path.split('.')[-1]
+    suffix = path.split(".")[-1]
 
     if config.OS not in operation_systems_supported:
         print(
-            'OS not supported. Currently support is restriced to '
+            "OS not supported. Currently support is restriced to "
             + str(operation_systems_supported)
         )
         return
 
     if suffix not in openers.keys():
-        print('no suiable file opener found ')
+        print("no suiable file opener found ")
         return
 
-    os.system(' '.join([openers[suffix][config.OS], path]))
+    os.system(" ".join([openers[suffix][config.OS], path]))
     # elif dt.config.OS == 'Darwin':
     #     os.system('open -a "Microsoft Excel" ' + self.setup.MAPPING_FILE)
 
@@ -952,13 +925,13 @@ def open_file(path):
 def shorten_find_output(dataframe):
     return dataframe.reset_index(drop=True).drop(
         [
-            'scenario',
-            'model',
-            'category',
-            'entity',
-            'source_year',
-            'source_name',
-            'unit',
+            "scenario",
+            "model",
+            "category",
+            "entity",
+            "source_year",
+            "source_name",
+            "unit",
         ],
         axis=1,
     )
@@ -971,7 +944,6 @@ def get_data_trees(**kwargs):
 
 
 def _process_query(results):
-
     # Initialize graphs for different data heads
     heads, graphs = [], {}
 
@@ -989,7 +961,6 @@ def _process_query(results):
 
     # Iterate through data inventory
     for ix in results.index:
-
         # Remove scenario and model name
         ix = ix.split("__")[0]
         nodes = ix.split("|")
@@ -1170,7 +1141,7 @@ def plot_tree(
 
     # Set xlim and ylim
     x_max = (
-        sum(x + x_offset for level, x in x_spacing.items() if type(level) == int)
+        sum(x + x_offset for level, x in x_spacing.items() if isinstance(level, int))
         - x_offset
     )
     y_max = max(pos_[1] for pos_ in pos.values()) + 1
@@ -1218,7 +1189,6 @@ def plot_tree(
 
 
 def plot_query_as_graph(results, savefig_path=None):
-
     graphs, scenario = _process_query(results)
     for gKey in graphs.keys():
         plot_tree(
@@ -1281,12 +1251,12 @@ def filterp(df, level=None, regex=False, **filters):
             continue
 
         if field not in df:
-            raise ValueError(f'filter by `{field}` not supported')
+            raise ValueError(f"filter by `{field}` not supported")
 
         keep &= pattern_match(df[field], pattern, regex=regex)
 
     if level is not None:
-        keep &= df['variable'].str.count(r"\|") == level
+        keep &= df["variable"].str.count(r"\|") == level
 
     return df if keep is True else df.loc[keep]
 
@@ -1301,7 +1271,7 @@ def yearsColumnsOnly(index):
 
     import re
 
-    REG_YEAR = re.compile('^[0-9]{4}$')
+    REG_YEAR = re.compile("^[0-9]{4}$")
 
     newColumns = []
     for col in index:
@@ -1312,7 +1282,7 @@ def yearsColumnsOnly(index):
                 if ~np.isnan(col) and REG_YEAR.search(str(int(col))) is not None:
                     #   test float string
                     newColumns.append(col)
-            except:
+            except Exception:
                 pass
     return newColumns
 
@@ -1334,17 +1304,17 @@ def isin(df=None, **filters):
     return tester if df is None else tester(df)
 
 
-#%%
-if __name__ == '__main__':
-    #%%
+# %%
+if __name__ == "__main__":
+    # %%
     def calculateTotalBiomass(scenario):
-        source = 'IAMC15_2019_R2'
+        source = "IAMC15_2019_R2"
         tableID = core._createDatabaseID(
             {
                 "entity": "Primary_Energy|Biomass|Traditional",
                 "category": "",
                 "scenario": scenario,
-                "source": 'IAMC15_2019_R2',
+                "source": "IAMC15_2019_R2",
             }
         )
         tratBio = dt.getTable(tableID)
@@ -1354,7 +1324,7 @@ if __name__ == '__main__':
                 "entity": "Primary_Energy|Biomass|Modern|wo_CCS",
                 "category": "",
                 "scenario": scenario,
-                "source": 'IAMC15_2019_R2',
+                "source": "IAMC15_2019_R2",
             }
         )
         modernBio = dt.getTable(tableID)
@@ -1364,7 +1334,7 @@ if __name__ == '__main__':
                 "entity": "Primary_Energy|Biomass|Modern|w_CCS",
                 "category": "",
                 "scenario": scenario,
-                "source": 'IAMC15_2019_R2',
+                "source": "IAMC15_2019_R2",
             }
         )
         modernBioCCS = dt.getTable(tableID)
@@ -1377,7 +1347,7 @@ if __name__ == '__main__':
                 "scenario": scenario,
                 "source": source,
                 "calculated": "calculatedTotalBiomass.py",
-                "author": 'AG',
+                "author": "AG",
             }
         )
         return table
@@ -1417,8 +1387,7 @@ def setup_logging(log_uncaught_exceptions=True, **kwargs):
     logging.basicConfig(**kwargs)
 
     def add_parent_to_syspath():
-
-        if '..' not in sys.path:
+        if ".." not in sys.path:
             sys.path.insert(
                 0, os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
             )

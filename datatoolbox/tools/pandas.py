@@ -5,27 +5,28 @@ Created on Tue Dec 22 09:34:50 2020
 
 @author: ageiges
 """
+
 import numpy as np
 
-from ..util import identifyCountry
-from .. import mapping as mapp
+from datatoolbox.util import identifyCountry
+from datatoolbox import mapping as mapp
 
 
 def addCountryNames(table, as_index=False):
     names = list()
     for idx in table.index:
         if idx in mapp.countries.codes.index:
-            names.append(mapp.countries.codes.loc[idx, 'name'])
+            names.append(mapp.countries.codes.loc[idx, "name"])
         else:
             names.append(idx)
     if as_index:
         table.index = names
     else:
-        table.loc[:, 'country_name'] = names
+        table.loc[:, "country_name"] = names
     return table
 
 
-def convertIndexToISO(table, iso_type='alpha3'):
+def convertIndexToISO(table, iso_type="alpha3"):
     from datatoolbox.util import identifyCountry
 
     """
@@ -53,14 +54,14 @@ def convertIndexToISO(table, iso_type='alpha3'):
     table.index = table.index.map(replaceDict)
     table = table.loc[~table.index.isna(), :]
 
-    if iso_type == 'alpha2':
-        table.index = mapp.countries.codes.loc[table.index, 'alpha2']
-    elif iso_type == 'numISO':
-        table.index = mapp.countries.codes.loc[table.index, 'numISO'].astype(int)
+    if iso_type == "alpha2":
+        table.index = mapp.countries.codes.loc[table.index, "alpha2"]
+    elif iso_type == "numISO":
+        table.index = mapp.countries.codes.loc[table.index, "numISO"].astype(int)
     return table
 
 
-def add_standard(table, iso_type='alpha3'):
+def add_standard(table, iso_type="alpha3"):
     """
     Convert index of a dataframe into iso codes.
 
@@ -86,10 +87,10 @@ def add_standard(table, iso_type='alpha3'):
     table.index = table.index.map(replaceDict)
     table = table.loc[~table.index.isna(), :]
 
-    if iso_type == 'alpha2':
-        table.index = mapp.countries.codes.loc[table.index, 'alpha2']
-    elif iso_type == 'numISO':
-        table.index = mapp.countries.codes.loc[table.index, 'numISO'].astype(int)
+    if iso_type == "alpha2":
+        table.index = mapp.countries.codes.loc[table.index, "alpha2"]
+    elif iso_type == "numISO":
+        table.index = mapp.countries.codes.loc[table.index, "numISO"].astype(int)
     return table
 
 
@@ -103,7 +104,7 @@ def yearsColumnsOnly(index):
 
     import re
 
-    REG_YEAR = re.compile('^[0-9]{4}$')
+    REG_YEAR = re.compile("^[0-9]{4}$")
 
     newColumns = []
     for col in index:
@@ -114,13 +115,12 @@ def yearsColumnsOnly(index):
                 if ~np.isnan(col) and REG_YEAR.search(str(int(col))) is not None:
                     #   test float string
                     newColumns.append(col)
-            except:
+            except Exception:
                 pass
     return newColumns
 
 
 def index_availablity(dataframe, index_list):
-
     available_idx = dataframe.index.intersection(index_list)
     missing_idx = set(index_list).difference(available_idx)
 

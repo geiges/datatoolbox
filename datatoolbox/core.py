@@ -7,26 +7,101 @@ in various locations and tools.
 @author: Andreas Geiges
 """
 
+from __future__ import absolute_import
+from __future__ import division
+from __future__ import print_function
+
 import time
 
+tt = time.time()
 
 import re
-
 import numpy as np
 import pandas as pd
-from datatoolbox import config
-from datatoolbox import naming_convention
+
+from . import config
+
+from . import naming_convention
+
+pix_tt = time.time()
 import pandas_indexing as pix
-import pint
+
+if config.DEBUG:
+    print("└-- pandas indexing import in {:2.4f} seconds".format(time.time() - pix_tt))
+
+# import pint
 
 from copy import copy
 from treelib import Tree
-from openscm_units import unit_registry as ur
 
+import importlib
+import types
 
-tt = time.time()
 if config.DEBUG:
-    print("Core import in {:2.4f} seconds".format(time.time() - tt))
+    print("└-- Core import in {:2.4f} seconds".format(time.time() - tt))
+
+
+"""A LazyLoader class."""
+
+
+class LazyLoader(types.ModuleType):
+    """Lazily import a module, mainly to avoid pulling in large dependencies.
+
+    `contrib`, and `ffmpeg` are examples of modules that are large and not always
+    needed, and this allows them to only be loaded when they are used.
+    """
+
+    # The lint error here is incorrect.
+    def __init__(self, local_name, parent_module_globals, name, warning=None):
+        self._local_name = local_name
+        self._parent_module_globals = parent_module_globals
+        self._warning = warning
+
+        super(LazyLoader, self).__init__(name)
+
+    def _load(self):
+        """Load the module and insert it into the parent's globals."""
+        # Import the target module and insert it into the parent's namespace
+        module = importlib.import_module(self.__name__)
+        self._parent_module_globals[self._local_name] = module
+
+        # Emit a warning if one was specified
+        if self._warning:
+            # logging.warning(self._warning)
+            # Make sure to only warn once.
+            self._warning = None
+
+        # Update this object's dict so that if someone keeps a reference to the
+        #   LazyLoader, lookups are efficient (__getattr__ is only called on lookups
+        #   that fail).
+        self.__dict__.update(module.__dict__)
+
+        return module
+
+    def __getattr__(self, item):
+        module = self._load()
+        return getattr(module, item)
+
+    def __call__(self, *args):
+        module = self._load()
+        return module.__call__(*args)
+
+    def __dir__(self):
+        module = self._load()
+        return dir(module)
+
+
+# %% Unit registry
+tt_pint = time.time()
+# from unit_registry import ur
+unit_registry = LazyLoader("unit_registry", globals(), "datatoolbox.unit_registry")
+
+if config.DEBUG:
+    print(
+        "└-- pint unit handling initialised in core in {:2.4f} seconds".format(
+            time.time() - tt_pint
+        )
+    )
 
 
 # %% Aggregator class
@@ -178,45 +253,11 @@ class Aggregator:
     #     print(new_string_lines)
 
 
-# %% Pint unit handling
-gases = {
-    "CO2eq": "carbon_dioxide_equivalent",
-    # "CO2e": "CO2eq",
-    "NO2": "NO2",
-    "PM25": "PM25",
-}
-
-tt_pint = time.time()
-
-# self.ur = self_ur
-
-try:
-    ur._add_gases(gases)
-
-    ur.define("fraction = [] = frac")
-    ur.define("percent = 1e-2 frac = pct")
-    ur.define("sqkm = km * km")
-    ur.define("none = dimensionless")
-
-    ur.load_definitions(config.PATH_PINT_DEFINITIONS)
-    ur.define("CO2eq = CO2")
-except pint.errors.DefinitionSyntaxError:
-    # avoid double import of units defintions
-    pass
-
-
-if config.DEBUG:
-    print(
-        "pint unit handling initialised in core in {:2.4f} seconds".format(
-            time.time() - tt_pint
-        )
-    )
-
-
 LOG = dict()
 LOG["tableIDs"] = list()
 
 
+# %% functions
 def slim_index(df):
     """
     Function to move all unique index levels to the meta of the dataframe
@@ -531,7 +572,7 @@ def osIsWindows():
         return False
 
 
-def getUnit(string, ur=ur):
+def getUnit(string, ur=None):
     """
     Return the pint unit for a given unit string. Compared to the original
     pint this functions replaces special characters $ € and % by a string
@@ -546,6 +587,8 @@ def getUnit(string, ur=ur):
     -------
     unit : pint unit
     """
+    if ur is None:
+        ur = unit_registry.ur
     import pint
 
     # if not isinstance(string, str):
@@ -583,7 +626,7 @@ def getUnitWindows(string):
             .replace("%", "percent")
             .replace("Â", "")
         )
-    return ur(string)
+    return unit_registry.ur(string)
 
 
 def get_time_string():
@@ -642,7 +685,7 @@ def conversionFactor(unitFrom, unitTo, context=None):
         return getUnit(unitFrom).to(getUnit(unitTo)).m
 
     else:
-        with ur.context(context) as urc:
+        with unit_registry.ur.context(context) as urc:
             factor = getUnit(unitFrom, ur=urc).to(getUnit(unitTo, ur=urc))
 
         return factor.m
