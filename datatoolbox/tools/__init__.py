@@ -22,6 +22,7 @@ if config.AVAILABLE_XARRAY:
     pint_xarray.unit_registry = unit_registry.ur
     pint_xarray.accessors.default_registry = unit_registry.ur
 
+from . import pyam
 
 if config.DEBUG:
     print("Tools initialised in {:2.4f} seconds".format(time.time() - tt))
