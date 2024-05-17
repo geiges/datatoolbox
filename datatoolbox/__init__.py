@@ -144,7 +144,7 @@ if db_connected:
 if config.DEBUG:
     tt = time.time()
 
-tools = core.LazyLoader("tools", globals(), "tools")
+tools = core.LazyLoader("tools", globals(), "datatoolbox.tools")
 
 
 # insertDataIntoExcelFile = io.insertDataIntoExcelFile
