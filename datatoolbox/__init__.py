@@ -57,6 +57,7 @@ if config.DEBUG:
 
 tt = time.time()
 # interfaces = core.LazyLoader('interfaces', globals(), 'interfaces')
+from . import interfaces
 
 if config.DEBUG:
     print("Interfaces loaded in {:2.4f} seconds".format(time.time() - tt))
@@ -76,7 +77,7 @@ if config.DEBUG:
 
 # %% DATA STRUCTURES
 tt3 = time.time()
-from .data_structures import Datatable, TableSet, DataSet
+from .data_structures import Datatable, TableSet, DataSet, read_csv
 
 
 if config.DEBUG:
