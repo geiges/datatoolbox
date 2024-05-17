@@ -93,7 +93,45 @@ class LazyLoader(types.ModuleType):
 
 # %% Unit registry
 tt_pint = time.time()
-from .unit_registry import Unit_Registry
+
+
+class Unit_Registry:
+    def __init__(self):
+        pass
+
+    def __getattribute__(self, name):
+        if name == "ur" not in self.__dict__:
+            import pint
+            from datatoolbox import config
+            from openscm_units import unit_registry as ur
+
+            # %% Pint unit handling
+            gases = {
+                "CO2eq": "carbon_dioxide_equivalent",
+                # "CO2e": "CO2eq",
+                "NO2": "NO2",
+                "PM25": "PM25",
+            }
+
+            # self.ur = self_ur
+
+            try:
+                ur._add_gases(gases)
+
+                ur.define("fraction = [] = frac")
+                ur.define("percent = 1e-2 frac = pct")
+                ur.define("sqkm = km * km")
+                ur.define("none = dimensionless")
+
+                ur.load_definitions(config.PATH_PINT_DEFINITIONS)
+                ur.define("CO2eq = CO2")
+            except pint.errors.DefinitionSyntaxError:
+                # avoid double import of units defintions
+                pass
+            self.ur = ur
+
+        return super().__getattribute__(name)
+
 
 unit_registry = Unit_Registry()
 # = LazyLoader("unit_registry", globals(), "datatoolbox.unit_registry")
