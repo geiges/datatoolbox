@@ -6,14 +6,14 @@ Created on Tue Oct 27 11:05:30 2020
 @author: ageiges
 """
 
-import time
+import time as _time
 
-tt = time.time()
-from datatoolbox import config
+tt = _time.time()
+from datatoolbox import config as _config
 
 
 # %% optional
-if config.AVAILABLE_XARRAY:
+if _config.AVAILABLE_XARRAY:
     from . import xarray
     import pint_xarray
     from datatoolbox.core import unit_registry
@@ -24,5 +24,5 @@ if config.AVAILABLE_XARRAY:
 
 from . import pyam
 
-if config.DEBUG:
-    print("Tools initialised in {:2.4f} seconds".format(time.time() - tt))
+if _config.DEBUG:
+    print("Tools initialised in {:2.4f} seconds".format(_time.time() - tt))

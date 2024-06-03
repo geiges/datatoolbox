@@ -79,7 +79,6 @@ if config.DEBUG:
 tt3 = time.time()
 from .data_structures import Datatable, TableSet, DataSet, read_csv
 
-
 if config.DEBUG:
     print("Data structures loaded in {:2.4f} seconds".format(time.time() - tt3))
 

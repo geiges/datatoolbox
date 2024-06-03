@@ -361,9 +361,11 @@ def _to_xarray(tables, dimensions, stacked_dims):
         print(f"Get timension: {time()-tt:2.2f}s")
 
     tt = time()
-    xData = xr.DataArray(
-        np.zeros(dimSize) * np.nan, coords=coords, dims=final_dims
-    ).assign_coords(labels)
+    xData = xr.DataArray(np.zeros(dimSize) * np.nan, coords=coords, dims=final_dims)
+
+    for key in labels.keys():
+        mindex_coords = xr.Coordinates.from_pandas_multiindex(labels[key], key)
+        xData = xData.assign_coords(mindex_coords)
 
     tt = time()
     for table in tables:
@@ -375,7 +377,11 @@ def _to_xarray(tables, dimensions, stacked_dims):
         print(f"Time required for xr data filling: {time()-tt:2.2f}s")
     tt = time()
     metaCollection["unit"] = list(metaCollection["unit"])[0]
-    xData = xData.pint.quantify(metaCollection["unit"]).assign_coords(labels)
+    xData = xData.pint.quantify(metaCollection["unit"])
+    for key in labels.keys():
+        mindex_coords = xr.Coordinates.from_pandas_multiindex(labels[key], key)
+        xData = xData.assign_coords(mindex_coords)
+
     xData.attrs = metaCollection
 
     return xData
@@ -789,7 +795,7 @@ class Datatable(pd.DataFrame):
             copy : Datatable
         """
         # FIXME: this will likely be unnecessary in pandas >= 0.13
-        data = self._data
+        data = self._mgr
         if deep:
             data = data.copy(deep=True)
         return Datatable(data).__finalize__(self)
