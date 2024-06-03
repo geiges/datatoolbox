@@ -70,11 +70,6 @@ if config.DEBUG:
 
 from . import admin as admin
 
-tt = time.time()
-if config.DEBUG:
-    print("Converters loaded in {:2.4f} seconds".format(time.time() - tt))
-
-
 # %% DATA STRUCTURES
 tt3 = time.time()
 from .data_structures import Datatable, TableSet, DataSet, read_csv
@@ -83,13 +78,6 @@ if config.DEBUG:
     print("Data structures loaded in {:2.4f} seconds".format(time.time() - tt3))
 
 # %% IO
-tt = time.time()
-if config.DEBUG:
-    print("Read csv and escel loded in {:2.4f} seconds".format(time.time() - tt))
-
-data_readers = core.LazyLoader("data_readers", globals(), "data_readers")
-
-tt = time.time()
 
 if config.DEBUG:
     print("IO loaded in {:2.4f} seconds".format(time.time() - tt))
