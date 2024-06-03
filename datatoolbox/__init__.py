@@ -51,13 +51,10 @@ except Exception:
     traceback.print_exc()
     db_connected = False
 
-tt = time.time()
-if config.DEBUG:
-    print("Mapping loaded in {:2.4f} seconds".format(time.time() - tt))
 
 tt = time.time()
-# interfaces = core.LazyLoader('interfaces', globals(), 'interfaces')
-from . import interfaces
+interfaces = core.LazyLoader("interfaces", globals(), "datatoolbox.interfaces")
+# from . import interfaces
 
 if config.DEBUG:
     print("Interfaces loaded in {:2.4f} seconds".format(time.time() - tt))
@@ -69,6 +66,12 @@ if config.DEBUG:
     print("Utils loaded in {:2.4f} seconds".format(time.time() - tt))
 
 from . import admin as admin
+
+tt = time.time()
+import pint
+
+print("Utils loaded in {:2.4f} seconds".format(time.time() - tt))
+
 
 # %% DATA STRUCTURES
 tt3 = time.time()

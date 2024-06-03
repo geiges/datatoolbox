@@ -13,7 +13,7 @@ import pandas as pd
 import matplotlib.pylab as plt
 import numpy as np
 import xarray as xr
-import pint
+
 from copy import copy, deepcopy
 import ast
 from . import core
@@ -25,6 +25,8 @@ import os
 # from . import tools
 from . import converters
 from time import time
+
+pint = core.LazyLoader("pint", globals(), "pint")
 
 # %% Functions
 
