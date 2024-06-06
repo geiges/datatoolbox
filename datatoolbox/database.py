@@ -1516,7 +1516,7 @@ class GitRepository_Manager:
         if sourceID != "main":
             self.verifyGitHash(sourceID)
 
-        if repo.is_dirty():
+        if repo.is_dirty(submodules=False):
             raise RuntimeError(
                 'Git repo: "{}" is inconsistent! - please check uncommitted modifications'.format(
                     sourceID

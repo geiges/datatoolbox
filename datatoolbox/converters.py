@@ -481,7 +481,7 @@ def to_tableset(data, additional_meta=dict()):
                     )
             df = df.drop(remaining_cols, axis=1)
             try:
-                dt.core.ur(meta["unit"])
+                dt.core.unit_registry.ur(meta["unit"])
             except Exception:
                 print(f"Skiping table due to unit {meta['unit']}")
                 continue
