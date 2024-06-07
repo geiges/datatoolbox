@@ -6,7 +6,8 @@ setup
 """
 
 import time
-tt=time.time()
+
+tt = time.time()
 import os
 import git
 import tqdm
@@ -24,17 +25,28 @@ import pandas as pd
 import numpy as np
 
 from . import config
-from .data_structures import Datatable, TableSet, read_csv
-#from . import mapping as mapp
-from . import io_tools as io
-from . import util
 from . import core
+
+tt3 = time.time()
+# DATA STRUCTURES
+
+from .data_structures import Datatable, TableSet, read_csv
+
+if config.DEBUG:
+    print("Data structures loaded in {:2.4f} seconds".format(time.time() - tt3))
+
+# from . import mapping as mapp
+# from . import io_tools as io
+# from . import util
+util = core.LazyLoader("util", globals(), "datatoolbox.util")
+io_tools = core.LazyLoader("io_tools", globals(), "datatoolbox.io_tools")
+
 
 from tabulate import tabulate
 
 if config.DEBUG:
-    
-    print('Database -> Import libary in {:2.4f} seconds'.format(time.time() - tt))
+    print("Database -> Import libary in {:2.4f} seconds".format(time.time() - tt))
+
 
 # helper funtions
 def restore_source(repoName):
@@ -54,7 +66,6 @@ def restore_source(repoName):
 
     """
 
-    
     sources = pd.read_csv(config.SOURCE_FILE, index_col="SOURCE_ID")
     git_hash = sources.git_commit_hash.loc[repoName]
     repoPath = os.path.join(config.PATH_TO_DATASHELF, "database", repoName)
@@ -63,7 +74,7 @@ def restore_source(repoName):
 
 
 def unique(table, field=None):
-    #%%
+    # %%
     unique_dict = dict()
     max_len = 0
     if field is None:
@@ -89,11 +100,10 @@ def unique(table, field=None):
 
 class DataSource:
     def __init__(self, sourceID):
-
         folder_path = os.path.join(config.PATH_TO_DATASHELF, "data", sourceID)
 
 
-#%% Database
+# %% Database
 class Database:
     """
     CSV based database that uses git for as distributed version control system.
@@ -102,7 +112,7 @@ class Database:
     sources comes with its own git repository and can be shared with others.
     """
 
-    #%% magicc functions
+    # %% magicc functions
     def __init__(self):
         """
         Initialized the database and creates an empty one in case the directory
@@ -113,11 +123,10 @@ class Database:
 
         if not os.path.exists(os.path.join(self.path, "inventory.csv")):
             self.create_empty_datashelf(config.MODULE_PATH, self.path)
-            
-        
+
         if config.TEST_ENV:
             # if no config is given, the empty sandbox is populated with some test
-            
+
             tablesToCommit, source_meta = util._create_sandbox_tables(
                 "SOURCE_A_2020", 1
             )
@@ -141,7 +150,7 @@ class Database:
 
     def __getattribute__(self, name):
         """
-        
+
 
         Parameters
         ----------
@@ -153,33 +162,29 @@ class Database:
         None.
 
         """
-        
-        if (
-                (name == 'inventory' and 'inventory' not in self.__dict__) or 
-                (name == 'INVENTORY_PATH' and 'INVENTORY_PATH' not in self.__dict__)):
+
+        if (name == "inventory" and "inventory" not in self.__dict__) or (
+            name == "INVENTORY_PATH" and "INVENTORY_PATH" not in self.__dict__
+        ):
             tt = time.time()
             self.INVENTORY_PATH = os.path.join(self.path, "inventory.csv")
             self.inventory = self._load_inventory(self.INVENTORY_PATH)
             if config.DEBUG:
                 print("Database loaded in {:2.4f} seconds".format(time.time() - tt))
-        
-            
-        if (
-            (name == 'sources' and 'sources' not in self.__dict__) or 
-            (name == 'gitManager' and 'gitManager' not in self.__dict__)
-            ):
-            
+
+        if (name == "sources" and "sources" not in self.__dict__) or (
+            name == "gitManager" and "gitManager" not in self.__dict__
+        ):
             tt2 = time.time()
             self.gitManager = GitRepository_Manager(config)
             self.sources = self.gitManager.sources
-            
+
             if config.DEBUG:
                 print("Git Manager loaded in {:2.4f} seconds".format(time.time() - tt2))
 
         return super().__getattribute__(name)
-        
 
-    #%% private functions
+    # %% private functions
 
     def _addNewSource(self, sourceMetaDict):
         """
@@ -188,12 +193,14 @@ class Database:
         """
         source_ID = sourceMetaDict["SOURCE_ID"]
 
-                
         if not self.sourceExists(source_ID):
-            
             # check if source is aready online
             if self.gitManager.check_if_online_repo_exists(source_ID):
-                raise(Exception(f"Souce with name {source_ID} exists already online. Use dt.importSourceFromRemote() do create a local copy. Review the data and consider adding to the existing dataset"))
+                raise (
+                    Exception(
+                        f"Souce with name {source_ID} exists already online. Use dt.importSourceFromRemote() do create a local copy. Review the data and consider adding to the existing dataset"
+                    )
+                )
             sourcePath = os.path.join(
                 config.PATH_TO_DATASHELF, "database", sourceMetaDict["SOURCE_ID"]
             )
@@ -295,8 +302,8 @@ class Database:
 
     def _load_inventory(self, pathname):
         return pd.read_csv(
-            pathname, index_col=0, dtype={"source_year": str},
-            engine='pyarrow')
+            pathname, index_col=0, dtype={"source_year": str}, engine="pyarrow"
+        )
 
     def _reloadInventory(self):
         """
@@ -356,13 +363,10 @@ class Database:
         """
         return self.gitManager._validateRepository(repoID)
 
-    #%% public functions
+    # %% public functions
     def available_remote_data_updates(self):
         return self.gitManager.available_remote_data_updates()
 
-
-
-    
     def create_empty_datashelf(self, modulePath, pathToDataself):
         """
         Method to create the required files for an empty csv-based data base.
@@ -391,10 +395,10 @@ class Database:
         inventoryDf.to_csv(datashelf / "inventory.csv")
         git.Repo.init(datashelf)
 
-    def check_for_new_remote_data (self, update=False):
+    def check_for_new_remote_data(self, update=False):
         # redirecting to gitManager function
         return self.gitManager.check_for_new_remote_data(update)
-    
+
     def info(self):
         """
         Shows the most inmportant information about the status of the database
@@ -436,7 +440,6 @@ class Database:
         ]
         df_print["remote_tag"] = None
         for sourceID in remote_sources_df.index:
-
             if sourceID not in self.sources.index:
                 continue
             remote_tag = remote_sources_df.loc[sourceID, "tag"]
@@ -452,12 +455,11 @@ class Database:
         """
         if show_number_of_table:
             inv = self.sources.sort_index().copy()
-            
+
             n_tables = [len(self.findp(source=x).index) for x in inv.index]
-            inv.loc[:, 'size'] = n_tables
+            inv.loc[:, "size"] = n_tables
             return inv
         else:
-                
             return self.sources.sort_index()
 
     def returnInventory(self):
@@ -482,7 +484,7 @@ class Database:
         self.inventory.loc[datatable.ID] = [
             datatable.meta.get(x, None) for x in config.INVENTORY_FIELDS
         ]
-        
+
     def remove_from_inventory(self, tableID):
         """
         Method to remove a table from the global inventory
@@ -528,6 +530,7 @@ class Database:
         Mask for selecting matched rows
         """
         from .tools import xarray
+
         # filter by columns and list of values
         keep = True
 
@@ -607,7 +610,7 @@ class Database:
 
             if os.path.exists(filePath):
                 table = read_csv(filePath, native_regions)
-               
+
                 return table
 
         if config.AUTOLOAD_SOURCES:
@@ -615,7 +618,6 @@ class Database:
             source = self._getSourceFromID(ID)
 
             if source in core.DB.sources.index:
-
                 raise (BaseException("Table {} not found".format(ID)))
 
             else:
@@ -623,7 +625,7 @@ class Database:
                     if config.DEBUG:
                         print("Trying to import source {}".format(source))
                     self.importSourceFromRemote(source)
-    
+
                     print(
                         """###########################################################
                              Successfully imported source: {}
@@ -631,16 +633,15 @@ class Database:
                             source
                         )
                     )
-    
+
                     if self._tableExists(ID):
                         # load table from database
-    
+
                         filePath = self._getTableFilePath(ID)
                         table = read_csv(filePath, native_regions).drop_duplicates()
                         table = table[table.index.notnull()]
                         return table
                 except Exception:
-    
                     if config.DEBUG:
                         print(traceback.format_exc())
                         print("Failed to import source {}".format(source))
@@ -792,7 +793,7 @@ class Database:
                     BaseException("Source does not exist and no sourceMeta provided")
                 )
             else:
-                if not (sourceMetaDict["SOURCE_ID"] in self.gitManager.sources.index):
+                if sourceMetaDict["SOURCE_ID"] not in self.gitManager.sources.index:
                     self._addNewSource(sourceMetaDict)
 
         dataTable = util.cleanDataTable(dataTable)
@@ -844,7 +845,6 @@ class Database:
 
         else:
             for dataTable in tqdm.tqdm(dataTables):
-
                 if config.DEBUG:
                     print(dataTable.ID)
                 if cleanTables:
@@ -941,7 +941,6 @@ class Database:
         for oldTableID, newDataTable in tqdm.tqdm(
             zip(oldTableIDs, newDataTables), desc="Updating tables"
         ):
-
             if oldTableID in self.inventory.index:
                 self._updateTable(oldTableID, newDataTable)
 
@@ -989,7 +988,7 @@ class Database:
         tables = pd.DataFrame(rows)
         # change datetime
         tables["last_update"] = tables["last_update"].dt.strftime("%d-%m-%Y")
-        
+
         tables.to_csv(
             os.path.join(config.MODULE_DATA_PATH, "datashelf_contents.csv"), index=False
         )
@@ -1043,7 +1042,6 @@ class Database:
         return all(valid)
 
     def removeTables_of_source(self, sourceID, IDList):
-
         if not self.isSource(sourceID):
             raise (BaseException("source  does not exist"))
 
@@ -1082,7 +1080,6 @@ class Database:
                 raise (BaseException("source  does not exist"))
 
         for ID in tqdm.tqdm(IDList, desc="Removing tables"):
-
             source = self.inventory.loc[ID, "source"]
             tablePath = self._getTableFilePath(ID)
             self.gitManager.gitRemoveFile(source, tablePath)
@@ -1127,7 +1124,6 @@ class Database:
         - index is not duplicated
         """
         if not np.issubdtype(datatable.values.dtype, np.number):
-
             raise (
                 BaseException(
                     "Sorry, data of table {} is needed to be numeric".format(datatable)
@@ -1172,11 +1168,9 @@ class Database:
         #        self.gitManager.updatedRepos.add('main')
         self._gitCommit(sourceID + " deleted")
 
-
     def test_ssh_remote_connection(self):
         return self.gitManager.test_ssh_remote_connection()
-        
-    
+
     def updateExcelInput(self, fileName):
         """
         This function updates all data values that are defined in the input sheet
@@ -1184,7 +1178,7 @@ class Database:
         """
         if config.DB_READ_ONLY:
             assert self._validateRepository()
-        ins = io.Inserter(fileName="demo.xlsx")
+        ins = io_tools.Inserter(fileName="demo.xlsx")
         for setup in ins.getSetups():
             dataTable = self.getTable(setup["dataID"])
             ins._writeData(setup, dataTable)
@@ -1205,7 +1199,9 @@ class Database:
             index_col=0,
             dtype={"source_year": str},
         )
-        self.inventory = pd.concat([self.inventory, sourceInventory], verify_integrity=True)
+        self.inventory = pd.concat(
+            [self.inventory, sourceInventory], verify_integrity=True
+        )
         self._gitCommit("imported " + remoteName)
 
     def exportSourceToRemote(self, sourceID):
@@ -1219,7 +1215,6 @@ class Database:
         print("export successful: ({})".format(config.DATASHELF_REMOTE + sourceID))
 
     def checkout_source_version(self, sourceID, tag="latest"):
-
         # set source to tag
         hash = self.gitManager.checkout_git_version(sourceID, tag)
 
@@ -1236,10 +1231,9 @@ class Database:
         # commit all
         self._gitCommit(f"Set source {sourceID} to tag {tag}")
 
-
     def push_source_to_remote(self, repoName, force=True):
         return self.gitManager.push_to_remote_datashelf(repoName, force)
-   
+
     def pull_update_from_remote(self, repoName):
         """
         Updates the local data repository by the newest version on the remote repository
@@ -1268,14 +1262,12 @@ class Database:
         native_regions=False,
         meta_list=["variable", "region", "scenario", "model", "source", "unit"],
     ):
-
         tables = [self.getTable(x, native_regions=native_regions) for x in query.index]
         final_tables = list()
         for table in tables:
             if table.empty:
                 continue
 
-            
             inp_dict = dict()
             for metaKey in meta_list:
                 if metaKey == "region":
@@ -1297,13 +1289,13 @@ class Database:
         return long_df
 
 
-#%% Git Repository Manager
+# %% Git Repository Manager
 class GitRepository_Manager:
     """
     # Management of git repositories for fast access
     """
 
-    #%% Magicc methods
+    # %% Magicc methods
     def __init__(self, config, debugmode=False):
         self.PATH_TO_DATASHELF = config.PATH_TO_DATASHELF
         self.sources = pd.read_csv(config.SOURCE_FILE, index_col="SOURCE_ID")
@@ -1313,32 +1305,30 @@ class GitRepository_Manager:
         )
         if os.path.exists(remote_repo_path):
             self.remote_sources = pd.read_csv(remote_repo_path, index_col=0)
-            
-            
+
             new_items, updated_items = self._get_difference_to_remote()
             n_new_entries = len(new_items)
             n_updated_sources = len(updated_items)
-            if n_new_entries + n_updated_sources  > 0:
-                print('Remote: ',end='')
-                if n_new_entries >0:
-                   print(f'({n_new_entries}) new sources', end='')
-                    
+            if n_new_entries + n_updated_sources > 0:
+                print("Remote: ", end="")
+                if n_new_entries > 0:
+                    print(f"({n_new_entries}) new sources", end="")
+
                 if n_updated_sources > 0:
-                    print(f' and ({len(updated_items)}) updated sources', end='')
-                print(' are available online (see dt.available_remote_data_updates)')
-                
+                    print(f" and ({len(updated_items)}) updated sources", end="")
+                print(" are available online (see dt.available_remote_data_updates)")
+
         else:
-            print('Remote: not setup')
-        
+            print("Remote: not setup")
+
         self.repositories = dict()
         self.updatedRepos = set()
         self.validatedRepos = set()
         self.filesToAdd = defaultdict(list)
-        
+
         # remote update checks (only once per day)
         self._init_remote_repo()
-        
-        
+
         if not debugmode:
             for sourceID in self.sources.index:
                 repoPath = os.path.join(self.PATH_TO_DATASHELF, "database", sourceID)
@@ -1351,7 +1341,7 @@ class GitRepository_Manager:
             print("Git manager initialized in debugmode")
 
         self.check_for_new_remote_data()
-        
+
     def __getitem__(self, sourceID):
         """
         Retrieve `sourceID` from repositories dictionary and ensure cleanliness
@@ -1361,55 +1351,53 @@ class GitRepository_Manager:
             self._validateRepository(sourceID)
         return repo
 
-    #%% Private methods
-    
+    # %% Private methods
+
     def _ssh_agent_running(self):
         import subprocess
 
         proc = subprocess.Popen(["ssh-add -l"], stdout=subprocess.PIPE, shell=True)
         (out, err) = proc.communicate()
-        return not out.startswith(b'The agent has no identities')
+        return not out.startswith(b"The agent has no identities")
 
     def _get_difference_to_remote(self):
-        
-        new_items = self.remote_sources.index.difference(
-            self.sources.index
-        )
+        new_items = self.remote_sources.index.difference(self.sources.index)
         compare_df = self.sources.copy()
-        compare_df['remote_tag'] = self.remote_sources['tag']
-        compare_df = compare_df[(~compare_df.tag.isnull()) &(~compare_df.remote_tag.isnull())]
-        
-        updated_items = compare_df.index[(
-            compare_df.tag.apply(lambda x : float(x[1:])) < compare_df.remote_tag.apply(lambda x : float(x[1:]))
-            )]
-        
-        
-        
+        compare_df["remote_tag"] = self.remote_sources["tag"]
+        compare_df = compare_df[
+            (~compare_df.tag.isnull()) & (~compare_df.remote_tag.isnull())
+        ]
+
+        updated_items = compare_df.index[
+            (
+                compare_df.tag.apply(lambda x: float(x[1:]))
+                < compare_df.remote_tag.apply(lambda x: float(x[1:]))
+            )
+        ]
+
         return new_items, updated_items
-    
+
     def _check_online_data(self):
         curr_date = pd.to_datetime(core.get_time_string()).date()
-        last_access_date = pd.to_datetime(
-            self._get_last_remote_access()
-        ).date()
+        last_access_date = pd.to_datetime(self._get_last_remote_access()).date()
 
         return pd.isna(last_access_date) or curr_date > last_access_date
-  
-    def _init_remote_repo(self):   
+
+    def _init_remote_repo(self):
         remote_repo_path = os.path.join(config.PATH_TO_DATASHELF, "remote_sources")
         if os.path.exists(remote_repo_path):
             self.remote_repo = self._get_remote_sources_repo()
-            
+
             dpath = os.path.join(
-            config.PATH_TO_DATASHELF,
-            "remote_sources",
-            "source_states.csv",
-                )
+                config.PATH_TO_DATASHELF,
+                "remote_sources",
+                "source_states.csv",
+            )
             self.remote_sources = pd.read_csv(dpath, index_col=0)
         else:
-            #create empty dummy
+            # create empty dummy
             self.remote_sources = pd.DataFrame()
-            
+
     def _get_remote_sources_repo(self):
         remote_repo_path = os.path.join(config.PATH_TO_DATASHELF, "remote_sources")
         remote_repo = git.Repo(remote_repo_path)
@@ -1417,7 +1405,6 @@ class GitRepository_Manager:
         return remote_repo
 
     def _pull_remote_sources(self):
-
         remote_repo_path = os.path.join(config.PATH_TO_DATASHELF, "remote_sources")
         if os.path.exists(remote_repo_path):
             # pull
@@ -1435,7 +1422,6 @@ class GitRepository_Manager:
         return remote_repo
 
     def _clone_remote_sources(self):
-
         url = config.DATASHELF_REMOTE + "remote_sources.git"
         remote_repo = git.Repo.clone_from(
             url=url,
@@ -1457,7 +1443,6 @@ class GitRepository_Manager:
         return last_accessed
 
     def _update_last_remote_access(self):
-
         filepath = os.path.join(
             config.PATH_TO_DATASHELF, "remote_sources", "last_accessed_remote"
         )
@@ -1465,14 +1450,12 @@ class GitRepository_Manager:
             f.write(core.get_time_string())
 
     def _update_local_sources_tag(self, repoName):
-        
         repo = self.repositories[repoName]
         tag = self.get_tag_of_source(repoName)
         self.sources.loc[repoName, "tag"] = tag
         self.commit("Update tags of sources")
 
     def _update_remote_sources(self, repoName):
-
         dpath = os.path.join(
             config.PATH_TO_DATASHELF,
             "remote_sources",
@@ -1509,13 +1492,13 @@ class GitRepository_Manager:
 
         # update remote sources csv
         repo.create_tag(tag)
-        
+
         rem_sources_df.loc[repoName, :] = (hash, tag, user)
         rem_sources_df.to_csv(dpath)
-        
+
         remote_repo.index.add("source_states.csv")
         remote_repo.index.commit("remote source update" + " by " + config.CRUNCHER)
-        
+
         self.remote_sources = rem_sources_df
         return repo
 
@@ -1533,7 +1516,7 @@ class GitRepository_Manager:
         if sourceID != "main":
             self.verifyGitHash(sourceID)
 
-        if repo.is_dirty():
+        if repo.is_dirty(submodules=False):
             raise RuntimeError(
                 'Git repo: "{}" is inconsistent! - please check uncommitted modifications'.format(
                     sourceID
@@ -1546,30 +1529,35 @@ class GitRepository_Manager:
         self.validatedRepos.add(sourceID)
         return True
 
-    #%% Public methods
-    
-    
+    # %% Public methods
+
     def available_remote_data_updates(self):
-        
         new_items, updated_items = self._get_difference_to_remote()
-        
-        print('New items:')
-        print(tabulate(
-            self.remote_sources.loc[new_items, ['tag', 'last_to_update']], 
-            headers="keys", tablefmt="psql"))
-        
-        print('Sources with newer data:')
-        
+
+        print("New items:")
+        print(
+            tabulate(
+                self.remote_sources.loc[new_items, ["tag", "last_to_update"]],
+                headers="keys",
+                tablefmt="psql",
+            )
+        )
+
+        print("Sources with newer data:")
+
         df = pd.concat(
             [
-                self.sources.loc[updated_items, ['tag']].rename(columns={'tag':'local_tag'}),
-                self.remote_sources.loc[updated_items, ['tag']].rename(columns={'tag':'remote_tag'}),
-            ], axis=1)
-        print(tabulate(
-            df, 
-            headers="keys", tablefmt="psql"))
-    
-        
+                self.sources.loc[updated_items, ["tag"]].rename(
+                    columns={"tag": "local_tag"}
+                ),
+                self.remote_sources.loc[updated_items, ["tag"]].rename(
+                    columns={"tag": "remote_tag"}
+                ),
+            ],
+            axis=1,
+        )
+        print(tabulate(df, headers="keys", tablefmt="psql"))
+
     def check_if_online_repo_exists(self, sourceID):
         """
         Check if source in local inventory
@@ -1586,7 +1574,7 @@ class GitRepository_Manager:
 
         """
         return sourceID in self.remote_sources.index
-    
+
     def check_for_new_remote_data(self, force_check=False, foreground=False):
         """
         Checks if source is in online repositorty
@@ -1603,28 +1591,29 @@ class GitRepository_Manager:
         None.
 
         """
-        if (force_check or self._check_online_data()) and not ("PYTEST_CURRENT_TEST" in os.environ):
-                
+        if (
+            force_check or self._check_online_data()
+        ) and "PYTEST_CURRENT_TEST" not in os.environ:
             # check for remote data
             try:
                 if foreground:
-                    print("Looking for new online sources...", end='')
+                    print("Looking for new online sources...", end="")
                     self._pull_remote_sources()
-                    print("Done!")    
+                    print("Done!")
                 else:
                     if self._ssh_agent_running():
                         print("Looking for new online sources in the backgound")
                         thread = Thread(target=self._pull_remote_sources)
                         thread.start()
                     else:
-                        print('SSH agent not running, not checking for remote data.')
-                
-            except:
+                        print("SSH agent not running, not checking for remote data.")
+
+            except Exception:
                 print("Could not check online data repository")
                 import traceback
 
                 traceback.print_exc()
-         
+
     def clone_source_from_remote(self, repoName, repoPath):
         """
         Function to clone a remote git repository as a local copy.
@@ -1637,30 +1626,31 @@ class GitRepository_Manager:
 
         self._pull_remote_sources()
         try:
-            print("Try cloning source via ssh...", end='')
+            print("Try cloning source via ssh...", end="")
             url = config.DATASHELF_REMOTE + repoName + ".git"
             repo = git.Repo.clone_from(
                 url=url, to_path=repoPath, progress=TqdmProgressPrinter()
             )
-        except:
-            print('failed.')
+        except Exception:
+            print("failed.")
             try:
-                
-                print("Try Cloning source via https...", end='')
+                print("Try Cloning source via https...", end="")
                 url = config.DATASHELF_REMOTE_HTTPS + repoName + ".git"
                 repo = git.Repo.clone_from(
                     url=url, to_path=repoPath, progress=TqdmProgressPrinter()
                 )
             except Exception:
-                print('failed.')
+                print("failed.")
                 if config.DEBUG:
                     print(traceback.format_exc())
                     print("Failed to import source {}".format(repoName))
-                raise(Exception(f"""Both SSH and HTTPs import failed. Check your connection, password or if requrested data exists on remote.
+                raise (
+                    Exception(f"""Both SSH and HTTPs import failed. Check your connection, password or if requrested data exists on remote.
                 Consider the following options:                
                     1) Does "{repoName}" exists in {config.DATASHELF_REMOTE_HTTPS}
                     2) Check your ssh connection with: dt.test_ssh_remote_connection())
-                    """))
+                    """)
+                )
         self.repositories[repoName] = repo
 
         # Update source file
@@ -1673,7 +1663,6 @@ class GitRepository_Manager:
         self.gitAddFile("main", config.SOURCE_FILE)
 
         return repo
-    
 
     def get_source_repo_failsave(self, sourceID):
         """
@@ -1835,7 +1824,6 @@ class GitRepository_Manager:
         return tags[-1].name
 
     def checkout_git_version(self, repoName, tag):
-
         repo = self[repoName]
 
         if tag == "latest":
@@ -1888,16 +1876,16 @@ class GitRepository_Manager:
         None.
 
         """
-        host = config.DATASHELF_REMOTE.split(':')[0]
-        print(f'Testing connection to host {host}')
+        host = config.DATASHELF_REMOTE.split(":")[0]
+        print(f"Testing connection to host {host}")
         cmd = f"ssh -T {host}"
         import subprocess
-        retcode = subprocess.call(cmd,shell=True)
-        if retcode==0:
-            print('Successfully connected')
+
+        retcode = subprocess.call(cmd, shell=True)
+        if retcode == 0:
+            print("Successfully connected")
         else:
-            print(f'Connection failed with exit code {retcode}')
-    
+            print(f"Connection failed with exit code {retcode}")
 
     def pull_update_from_remote(self, repoName, old_inventory):
         """
@@ -1958,7 +1946,7 @@ class GitRepository_Manager:
             return False
 
 
-#%% TqdmProgressPrinter
+# %% TqdmProgressPrinter
 class TqdmProgressPrinter(git.RemoteProgress):
     known_ops = {
         git.RemoteProgress.COUNTING: "counting objects",

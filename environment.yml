@@ -12,7 +12,7 @@ dependencies:
 - tqdm
 - matplotlib
 - openpyxl
-- pyam
+- pyam-iamc
 - networkx>=2.4
 - xarray
 - pint-xarray
