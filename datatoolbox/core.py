@@ -48,8 +48,8 @@ if config.DEBUG:
 class LazyLoader(types.ModuleType):
     """Lazily import a module, mainly to avoid pulling in large dependencies.
 
-    `contrib`, and `ffmpeg` are examples of modules that are large and not always
-    needed, and this allows them to only be loaded when they are used.
+    This code is mainly taken form https://github.com/tensorflow/tensorflow/blob/v2.5.0/tensorflow/python/util/lazy_loader.py
+    and slightly addapted.
     """
 
     # The lint error here is incorrect.
