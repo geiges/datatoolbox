@@ -5,27 +5,24 @@ Created on Tue Oct 27 11:05:30 2020
 
 @author: ageiges
 """
-from .. import config
 
-from . import pandas
-from . import excel
+import time as _time
 
-from . import matplotlib
+tt = _time.time()
+from datatoolbox import config as _config
 
-#%% optional
-if config.AVAILABLE_XARRAY:
-    #from . import xarray
+
+# %% optional
+if _config.AVAILABLE_XARRAY:
+    from . import xarray
     import pint_xarray
-    from datatoolbox.core import ur
-    
-    
-    pint_xarray.accessors.setup_registry(ur)
-    pint_xarray.unit_registry = ur
-    pint_xarray.accessors.default_registry = ur
+    from datatoolbox.core import unit_registry
 
-if config.AVAILABLE_DOCX:
-    from . import word
-
-# from . import magicc6
+    pint_xarray.accessors.setup_registry(unit_registry.ur)
+    pint_xarray.unit_registry = unit_registry.ur
+    pint_xarray.accessors.default_registry = unit_registry.ur
 
 from . import pyam
+
+if _config.DEBUG:
+    print("Tools initialised in {:2.4f} seconds".format(_time.time() - tt))
