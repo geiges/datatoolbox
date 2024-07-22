@@ -106,7 +106,7 @@ class Unit_Registry:
             from datatoolbox import config
             from openscm_units import unit_registry as ur
 
-            # %% Pint unit handling
+            # Pint unit handling
             gases = {
                 "CO2eq": "carbon_dioxide_equivalent",
                 # "CO2e": "CO2eq",
@@ -132,6 +132,84 @@ class Unit_Registry:
             self.ur = ur
 
         return super().__getattribute__(name)
+
+    def is_valid_unit(self, unit_str):
+        ur = self.ur
+        try:
+            ur(unit_str)
+            return True
+        except Exception:
+            return False
+
+    def getUnit(self, string):
+        """
+        Return the pint unit for a given unit string. Compared to the original
+        pint this functions replaces special characters $ € and % by a string
+        reprentation.
+
+        Parameters
+        ----------
+        string : str
+            unit string (e.g. "km / s" or "€  / capita")
+
+        Returns
+        -------
+        unit : pint unit
+        """
+
+        ur = self.ur
+
+        import pint
+
+        # if not isinstance(string, str):
+        #     string = str(string)
+        # capture if already is pint unit
+        if isinstance(string, pint.Unit):
+            string = str(string)
+        if string is None:
+            string = ""
+        else:
+            string = (
+                string.replace("$", "USD").replace("€", "EUR").replace("%", "percent")
+            )
+        return ur(string)
+
+    def conversionFactor(self, unitFrom, unitTo, context=None):
+        """
+        Return the conversion factor from one unit to another.
+
+        Parameters
+        ----------
+        unitFrom : str
+            Original unit to convert.
+        unitTo : str
+            Unit to which it original unit should be converted.
+        context : str, optional
+            For some conversions, a specifice context is needed. Currently, only
+            GWPAR4 is implemented. The default is None.
+
+        Returns
+        -------
+        TYPE
+            DESCRIPTION.
+
+        """
+
+        if context == "GWPAR4":
+            import warnings
+
+            warnings.warn(
+                'The context "AR4GWP" is depricated. Pleases use "AR4GWP100" instead'
+            )
+            context = "AR4GWP100"
+        if context is None:
+            return self.getUnit(unitFrom).to(self.getUnit(unitTo)).m
+
+        else:
+            with self.ur.context(context) as urc:
+                factor = self.getUnit(unitFrom, ur=urc).to(self.getUnit(unitTo, ur=urc))
+
+            return factor.m
 
 
 unit_registry = Unit_Registry()

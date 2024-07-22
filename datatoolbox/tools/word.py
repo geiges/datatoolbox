@@ -24,19 +24,20 @@ from PIL import ImageColor, Image
 from docx.shared import RGBColor, Pt
 from docx.oxml.ns import nsdecls
 from docx.oxml import parse_xml
+from shutil import copyfile
 
-#%% Defintions
+
+# %% Defintions
 alignments = {
-    'left': WD_ALIGN_PARAGRAPH.LEFT,
-    'right': WD_ALIGN_PARAGRAPH.RIGHT,
-    'center': WD_ALIGN_PARAGRAPH.CENTER,
-    'block': WD_ALIGN_PARAGRAPH.JUSTIFY,
-    'justify': WD_ALIGN_PARAGRAPH.JUSTIFY,
+    "left": WD_ALIGN_PARAGRAPH.LEFT,
+    "right": WD_ALIGN_PARAGRAPH.RIGHT,
+    "center": WD_ALIGN_PARAGRAPH.CENTER,
+    "block": WD_ALIGN_PARAGRAPH.JUSTIFY,
+    "justify": WD_ALIGN_PARAGRAPH.JUSTIFY,
 }
 
 
 def highlight_runs(para, index_to_highlight, color=WD_COLOR_INDEX.YELLOW):
-
     for idx in index_to_highlight:
         para.runs[idx].font.highlight_color = color
 
@@ -56,10 +57,9 @@ def _crop_png(file):
 
 
 def set_cell_background(table, row, col, color):
-
-    if color.startswith('#'):
+    if color.startswith("#"):
         color = color[1:]
-    shading_elm_1 = parse_xml(r'<w:shd {} w:fill="{}"/>'.format(nsdecls('w'), color))
+    shading_elm_1 = parse_xml(r'<w:shd {} w:fill="{}"/>'.format(nsdecls("w"), color))
     table.rows[row].cells[col]._tc.get_or_add_tcPr().append(shading_elm_1)
 
     return table
@@ -100,23 +100,23 @@ class Document:
     def add_bullet_list(self, bullet_list):
         # para = self.add_paragraph([])
         for bullet in bullet_list:
-            self.add_paragraph('•	' + bullet)
+            self.add_paragraph("•	" + bullet)
 
     def add_table(
         self,
         pandas_table,
         heading,
-        float_format='{:2.1f}',
+        float_format="{:2.1f}",
         ignore_index=False,
         ignore_colums=False,
-        style='Light List Accent 1',
+        style="Light List Accent 1",
+        caption=None,
     ):
-
         if ignore_index:
             offset = 0
         else:
             offset = 1
-        self.add_paragraph('')
+        self.add_paragraph("")
         n_col = len(pandas_table.columns) + offset
         table = self.doc.add_table(1, n_col)
         # table.allow_autofit = False
@@ -149,26 +149,29 @@ class Document:
         # table.columns[0].width = Inches(1.0)
         # table.allow_autofit = False
         table.style = style
+
+        if caption is not None:
+            para = self.add_paragraph(caption)
+            self.font_color_runs(para, hexcolor="2a6099")
         return table
 
     def add_to_paragraph(self, para, text, style=None, highlight_color=False):
-
-        if not text.endswith(' '):
-            text = text + ' '
+        if not text.endswith(" "):
+            text = text + " "
 
         run = para.add_run(text)
-        if style == 'italic':
+        if style == "italic":
             run.italic = True
 
-        elif style == 'bold':
+        elif style == "bold":
             run.bold = True
 
-        if highlight_color == True:
+        if highlight_color:
             run.font.highlight_color = WD_COLOR_INDEX.YELLOW
 
         return run
 
-    def add_paragraph(self, scentences=None, alignment='left'):
+    def add_paragraph(self, scentences=None, alignment="left"):
         """
 
 
@@ -184,7 +187,7 @@ class Document:
 
         """
 
-        para = self.doc.add_paragraph('')
+        para = self.doc.add_paragraph("")
 
         if isinstance(scentences, str):
             # create iterable
@@ -192,56 +195,77 @@ class Document:
 
         if scentences is not None:
             for scentence in scentences:
-                if not scentence.endswith(' '):
-                    scentence = scentence + ' '
+                if not scentence.endswith(" "):
+                    scentence = scentence + " "
                 self.add_to_paragraph(para, scentence)
 
         para.alignment = alignments[alignment]
 
         return para
 
-    def add_figure(self, fig, path=None, relative_width=1.0, crop=False, caption=''):
+    def add_figure(self, figure_input, relative_width=1.0, crop=False, caption=""):
+        """
 
-        if path is None:
-            path = 'temp.png'
 
-        fig.savefig('temp.png', dpi=300)
-        # sdf
+        Parameters
+        ----------
+        figure_input : plt.figure or path to load file
+            DESCRIPTION.
+        temp_path : TYPE, optional
+            DESCRIPTION. The default is None.
+        relative_width : TYPE, optional
+            DESCRIPTION. The default is 1.0.
+        crop : TYPE, optional
+            DESCRIPTION. The default is False.
+        caption : TYPE, optional
+            DESCRIPTION. The default is ''.
 
+        Returns
+        -------
+        None.
+
+        """
+
+        temp_path = ".temp.png"
+
+        if isinstance(figure_input, plt.Figure):
+            figure_input.savefig(temp_path, dpi=300)
+
+        elif os.path.exists(figure_input):
+            copyfile(figure_input, temp_path)
         # width = Inches(6.96)
         # height =  Inches(6.96)*ratio
 
         if crop:
-            _crop_png('temp.png')
+            _crop_png(temp_path)
 
-        im = Image.open('temp.png')
+        im = Image.open(temp_path)
         width = Inches(5.5) * relative_width
         ratio = im.size[1] / im.size[0]
         height = width * ratio
 
         self.doc.add_picture(
-            path,
+            temp_path,
             width,
             height,
         )
 
         # plt.close()
 
-        os.remove(path)
+        os.remove(temp_path)
 
         if self.numbering_figures:
-            prefix = f'Fig {self.fig_counter}: '
+            prefix = f"Fig {self.fig_counter}: "
             para = self.add_paragraph(prefix + caption)
-            self.font_color_runs(para, hexcolor='2a6099')
-        elif caption != '':
+            self.font_color_runs(para, hexcolor="2a6099")
+        elif caption != "":
             para = self.add_paragraph(caption)
-            self.font_color_runs(para, hexcolor='2a6099')
+            self.font_color_runs(para, hexcolor="2a6099")
 
         # increase figure counter
         self.fig_counter += 1
 
-    def font_color_runs(self, para, index_to_highlight=None, hexcolor='000000'):
-
+    def font_color_runs(self, para, index_to_highlight=None, hexcolor="000000"):
         if index_to_highlight is None:
             for run in para.runs:
                 run.font.color.rgb = RGBColor.from_string(hexcolor)
@@ -252,7 +276,6 @@ class Document:
     def highlight_runs(
         self, para, index_to_highlight=None, color=WD_COLOR_INDEX.YELLOW
     ):
-
         if index_to_highlight is None:
             for run in para.runs:
                 run.font.highlight_color = color
@@ -261,18 +284,16 @@ class Document:
                 para.runs[idx].font.highlight_color = color
 
     def set_cell_background(table, row, col, color):
-
-        if color.startswith('#'):
+        if color.startswith("#"):
             color = color[1:]
         shading_elm_1 = parse_xml(
-            r'<w:shd {} w:fill="{}"/>'.format(nsdecls('w'), color)
+            r'<w:shd {} w:fill="{}"/>'.format(nsdecls("w"), color)
         )
         table.rows[row].cells[col]._tc.get_or_add_tcPr().append(shading_elm_1)
 
         return table
 
     def save(self, file_name=None):
-
         if file_name is None:
             file_name = self.file_name
         self.doc.save(file_name)
@@ -284,10 +305,10 @@ class Document:
         dt.util.open_file(self.file_name)
 
 
-#%% Test
-if __name__ == '__main__':
+# %% Test
+if __name__ == "__main__":
     data = pd.DataFrame(
-        index=[2018, 2017], columns=['Coal', 'Oil', 'Gas', 'Nuclear', 'Renewables']
+        index=[2018, 2017], columns=["Coal", "Oil", "Gas", "Nuclear", "Renewables"]
     )
     data.loc[2018, :] = [88.9, 0.1, 0, 4.5, 6.6]
     data.loc[2017, :] = [89.9, 0.1, 0, 3.5, 6.6]
@@ -295,12 +316,12 @@ if __name__ == '__main__':
 
     doc = create_document()
 
-    add_heading(doc, 'Test chapter', level=1)
+    add_heading(doc, "Test chapter", level=1)
     add_paragraph(
         doc,
-        'This document is generated automatically by datatoolbox using the python package docx.',
+        "This document is generated automatically by datatoolbox using the python package docx.",
     )
-    table = add_table(data, 'Power generation shares', doc)
+    table = add_table(data, "Power generation shares", doc)
 
     fig = plt.figure()
     plt.clf()
@@ -308,6 +329,6 @@ if __name__ == '__main__':
     plt.xticks(list(range(len(data.columns))), data.columns)
 
     add_figure(doc, fig, relative_width=0.7, crop=True)
-    doc.save('test.docx')
+    doc.save("test.docx")
 
-    open_word_file('test.docx')
+    open_word_file("test.docx")

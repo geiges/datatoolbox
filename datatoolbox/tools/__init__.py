@@ -26,3 +26,5 @@ from . import pyam
 
 if _config.DEBUG:
     print("Tools initialised in {:2.4f} seconds".format(_time.time() - tt))
+
+from . import word
