@@ -142,7 +142,7 @@ class Unit_Registry:
         except Exception:
             return False
 
-    def getUnit(self, string):
+    def getUnit(self, string, ur=None):
         """
         Return the pint unit for a given unit string. Compared to the original
         pint this functions replaces special characters $ € and % by a string
@@ -158,7 +158,8 @@ class Unit_Registry:
         unit : pint unit
         """
 
-        ur = self.ur
+        if ur is None:
+            ur = self.ur
 
         import pint
 
