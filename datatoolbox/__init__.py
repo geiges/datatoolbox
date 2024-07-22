@@ -90,11 +90,13 @@ if config.DEBUG:
 
 # %% SETS
 # Predefined sets for regions and scenrarios
+
 from .sets import SCENARIOS, REGIONS, PATHWAYS
 
-# %% units
+# %% UNITS
 
 units = core.unit_registry
+
 # %% DATABASE
 if db_connected:
     db = core.DB
@@ -148,7 +150,6 @@ tools = core.LazyLoader("tools", globals(), "datatoolbox.tools")
 
 
 # %% UNITS
-# from . import units
 
 conversionFactor = units.conversionFactor
 
