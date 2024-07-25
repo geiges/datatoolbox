@@ -1125,7 +1125,7 @@ class Datatable(pd.DataFrame):
     def to_multi_index_dataframe(
         self,
         meta_keys=None,
-        exclude_meta=["ID", "creator", "source_name", "source_year"],
+        exclude_meta=["ID", "creator", "source_name", "source_year", "_timeformat"],
     ):
         """
         Return a new datatable with a mult-index that has all meta data assigned

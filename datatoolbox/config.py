@@ -34,10 +34,9 @@ DATATABLE_INDEX_NAME = "region"
 REQUIRED_META_FIELDS = {
     "entity",
     "scenario",
-    "source_name",
-    "source_year",
+    "source",
     "unit",
-    "timeformat",
+    "_timeformat",
 }
 
 META_DEFAULTS = {"_timeformat": "%Y"}

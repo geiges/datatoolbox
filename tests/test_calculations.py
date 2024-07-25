@@ -257,6 +257,14 @@ def test_substraction_dfs():
     assert obs.meta["source"] == "calculation"
 
 
+def test_rsub_unit():
+    # from util_for_testing import df3
+
+    df_res = df1 - 1 * dt.core.unit_registry.ur("Mt CO2")
+
+    assert df_res.loc["DEU", 2000] == 9
+
+
 def test_rsubstraction_dfs_conv():
     # adding two datatables + conversion
 

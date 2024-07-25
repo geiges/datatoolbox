@@ -13,6 +13,14 @@ import pandas as pd
 from util_for_testing import df1
 
 
+def test_info():
+    df1.info() == "4x4 Datatable with 10 entries, index from ARG to GBR and time from 2010 to 2010"
+
+
+def test_yearly_change():
+    table = df1.yearlyChange()
+
+
 def test_meta_update():
     metaDict = {
         "source": "TEST",
@@ -222,6 +230,7 @@ def test_csv_write():
     exp = [
         "### META ###\n",
         "ID,Area|Forestery__Historic__TEST\n",
+        "_timeformat,%Y\n",
         "category,Forestery\n",
         "entity,Area\n",
         "pathway,Historic\n",
