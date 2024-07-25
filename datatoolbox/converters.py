@@ -36,32 +36,6 @@ def _get_dimension_indices(table, dimensions):
     return ind
 
 
-def _yearsColumnsOnly(index):
-    """
-    Extracts from any given index only the index list that can resemble
-    as year
-
-    e.g. 2001
-    """
-
-    import re
-
-    REG_YEAR = re.compile("^[0-9]{4}$")
-
-    newColumns = []
-    for col in index:
-        if REG_YEAR.search(str(col)) is not None:
-            newColumns.append(col)
-        else:
-            try:
-                if ~np.isnan(col) and REG_YEAR.search(str(int(col))) is not None:
-                    #   test float string
-                    newColumns.append(col)
-            except Exception:
-                pass
-    return newColumns
-
-
 def _get_meta_collection(table_iterable, dimensions):
     """
 
@@ -283,6 +257,8 @@ def _xDataSet_to_wide_dataframe(xds):
         dt.config.DATATABLE_INDEX_NAME in dims
     )
     df = xds.to_dataframe()
+    if "model" in df.columns:
+        df = df.drop(["model", "scenario"], axis=1)
 
     for var in xds.var():
         # print(var)
@@ -299,6 +275,8 @@ def _xDataSet_to_wide_dataframe(xds):
 
 def _xDataArray_to_wide_df(xarr):
     df = xarr.to_dataframe()
+    if "model" in df.columns:
+        df = df.drop(["model", "scenario"], axis=1)
     # find name of time column
     for time_col in ["time", "year"]:
         if time_col in df.index.names:
@@ -421,7 +399,8 @@ def to_tableset(data, additional_meta=dict()):
     import pyam
 
     if isinstance(data, pd.DataFrame):
-        years = _yearsColumnsOnly(data)
+        data = data.reset_index()
+        years = dt.util.yearsColumnsOnly(data.columns)
         meta_cols = data.columns.difference(years)
         data = data.set_index(list(meta_cols))
         data = data.reset_index(level="region")
