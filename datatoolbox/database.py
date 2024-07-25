@@ -98,11 +98,6 @@ def unique(table, field=None):
         print(unique_data)
 
 
-class DataSource:
-    def __init__(self, sourceID):
-        folder_path = os.path.join(config.PATH_TO_DATASHELF, "data", sourceID)
-
-
 # %% Database
 class Database:
     """

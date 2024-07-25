@@ -26,6 +26,8 @@ def test_commit_new_table():
 def test_validate_ID():
     assert dt.validate_ID(list(dt.findc().index)[0])
 
+    dt.validate_ID("Numbers|Three__Historic__Numbers_2020")
+
 
 def test_update_value_table():
     df.loc["ARG", 2012] = 20
@@ -64,7 +66,7 @@ def test_delete_source():
     dt.core.DB.removeSource("XYZ_2020")
 
 
-def test_find_p():
+def test_findp():
     inv = dt.findp(variable="Numbers|Ones", source="Numbers_2020")
 
     assert len(inv.variable.unique()) == 1
@@ -156,15 +158,36 @@ def test_selected_meta_to_index():
     )
 
 
-if __name__ == "__main__":
-    test_index_operations()
+def test_aux_stuff_db():
+    assert dt.core.DB._checkTablesOnDisk() == []
+    dt.core.DB.info()
+    dt.core.DB.remote_sourceInfo()
+    dt.core.DB.sourceInfo()
 
-    test_commit_new_table()
-    test_validate_ID()
-    test_update_value_table()
-    test_update_meta()
-    test_delete_table()
-    test_commit_mutliple_tables()
-    test_delete_mutliple_tables()
-    test_delete_source()
-    test_table_logging()
+    dt.core.DB.returnInventory()
+
+    assert len(dt.core.DB.findc(variable="Numbers|O")) == 1
+
+    dt.findp(None)
+
+    assert len(dt.finde(variable="Numbers|Fives")) == 1
+
+
+def test_gitManager():
+    manager = dt.core.DB.gitManager
+
+
+if __name__ == "__main__":
+    # test_index_operations()
+
+    # test_commit_new_table()
+    # test_validate_ID()
+    # test_update_value_table()
+    # test_update_meta()
+    # test_delete_table()
+    # test_commit_mutliple_tables()
+    # test_delete_mutliple_tables()
+    # test_delete_source()
+    # test_table_logging()
+
+    test_gitManager()
