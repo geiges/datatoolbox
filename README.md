@@ -24,13 +24,13 @@ Dependencies
 - numpy
 - gitpython
 - openscm-units
-- pint==0.11
+- pint
 - pycountry
 - fuzzywuzzy
 - tqdm
 - matplotlib
 - openpyxl
-- pyam-iamc<=0.8.0
+- pyam-iamc
 - hdx-python-country
 - networkx>=2.4.0
 - xarray
@@ -44,9 +44,9 @@ Installation via pip
 
     pip install datatoolbox
 
-    Using conda
+    Using conda/mamba
     
-    conda install datatoolbox
+    conda/mamba install datatoolbox
     
 
 Read the docs
@@ -59,4 +59,3 @@ Testing
 From the root directory, run:
 
     pytest
-
