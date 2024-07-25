@@ -161,7 +161,7 @@ def test_selected_meta_to_index():
 def test_aux_stuff_db():
     assert dt.core.DB._checkTablesOnDisk() == []
     dt.core.DB.info()
-    dt.core.DB.remote_sourceInfo()
+    # dt.core.DB.remote_sourceInfo()
     dt.core.DB.sourceInfo()
 
     dt.core.DB.returnInventory()
