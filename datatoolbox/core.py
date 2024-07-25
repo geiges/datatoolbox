@@ -142,7 +142,7 @@ class Unit_Registry:
         except Exception:
             return False
 
-    def getUnit(self, string, ur=None):
+    def getUnit(self, unit_like, ur=None):
         """
         Return the pint unit for a given unit string. Compared to the original
         pint this functions replaces special characters $ € and % by a string
@@ -150,7 +150,7 @@ class Unit_Registry:
 
         Parameters
         ----------
-        string : str
+        unit_like : str or Unit
             unit string (e.g. "km / s" or "€  / capita")
 
         Returns
@@ -166,15 +166,20 @@ class Unit_Registry:
         # if not isinstance(string, str):
         #     string = str(string)
         # capture if already is pint unit
-        if isinstance(string, pint.Unit):
-            string = str(string)
-        if string is None:
-            string = ""
+        if isinstance(unit_like, pint.Unit):
+            unit_like = str(unit_like)
+        elif isinstance(unit_like, pint.Quantity):
+            unit_like = str(unit_like.u)
+
+        if unit_like is None:
+            unit_like = ""
         else:
-            string = (
-                string.replace("$", "USD").replace("€", "EUR").replace("%", "percent")
+            unit_like = (
+                unit_like.replace("$", "USD")
+                .replace("€", "EUR")
+                .replace("%", "percent")
             )
-        return ur(string)
+        return ur(unit_like)
 
     def conversionFactor(self, unitFrom, unitTo, context=None):
         """

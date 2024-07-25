@@ -86,6 +86,18 @@ df3 = df = dt.Datatable(
 df3.loc["ARG", 2014] = 5
 
 
+df_var = dt.Datatable(
+    data,
+    columns=[2010, 2012, 2013, 2015],
+    index=["ARG", "DEU", "FRA", "GBR"],
+    meta={
+        "variable": "Emissions|CO2|Aviation",
+        "scenario": "Historic",
+        "source": "XYZ_2020",
+        "unit": "m",
+        "_timeformat": "%Y",
+    },
+)
 # %%Datetime datatable
 data_datetime = np.asarray(
     [
