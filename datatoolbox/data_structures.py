@@ -1973,7 +1973,7 @@ class TableSet(dict):
         )
 
         idf.meta = meta
-        idf.reset_exclude()
+        # idf.reset_exclude()
 
         return idf
 
