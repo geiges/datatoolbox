@@ -28,7 +28,7 @@ before_script:
 test:
   script:
     - pip install -e .
-    #- pytest tests
+    - pytest tests
     - echo "Executing unit tests..."
     - coverage run -m pytest -rsv --junit-xml=report.xml # Generate test report in junit format
     - coverage report # for displaying coverage in job logs
