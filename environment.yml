@@ -1,12 +1,12 @@
 name: datatoolbox
 dependencies:
 - appdirs
-- pandas<2.0.0
+- pandas>2.0.0
 - regex
 - numpy
 - gitpython
 - openscm-units>0.5
-- pint>=0.11
+- pint
 - pycountry
 - fuzzywuzzy
 - tqdm
@@ -14,7 +14,7 @@ dependencies:
 - openpyxl
 - pyam-iamc
 - networkx>=2.4
-- xarray
+- xarray>=2024.0.0
 - pint-xarray
 - deprecated
 - ratelimit
@@ -24,10 +24,10 @@ dependencies:
 - pip
 - xlsxwriter
 - tabulate
-- pandas_indexing
 - python-docx
 - pyarrow
 - pip:
   - python-calamine
+  - pandas_indexing
   - hdx-python-country
   - -e .
