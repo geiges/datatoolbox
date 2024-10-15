@@ -19,13 +19,13 @@ import shutil
 import datatoolbox as dt
 import subprocess
 
-def create_empty_datashelf(pathToDataself, force_new=False):
+def create_empty_datashelf(path_to_datashelf, force_new=False):
     """
     User funciton to create a empty datashelf
 
     Parameters
     ----------
-    pathToDataself : TYPE
+    path_to_datashelf : TYPE
         DESCRIPTION.
     force_new : TYPE, optional
         DESCRIPTION. The default is False.
@@ -38,7 +38,7 @@ def create_empty_datashelf(pathToDataself, force_new=False):
     from . import config
 
     _create_empty_datashelf(
-        pathToDataself,
+        path_to_datashelf,
         config.MODULE_PATH,
         config.SOURCE_META_FIELDS,
         config.INVENTORY_FIELDS,
@@ -211,7 +211,7 @@ def get_source_log(sourceID='main', n=5):
 
 
 def _create_empty_datashelf(
-    pathToDataself, MODULE_PATH, SOURCE_META_FIELDS, INVENTORY_FIELDS, force_new=False
+    path_to_datashelf, MODULE_PATH, SOURCE_META_FIELDS, INVENTORY_FIELDS, force_new=False
 ):
     """
     Private function to create empty datashelf without propper
@@ -220,40 +220,41 @@ def _create_empty_datashelf(
     from pathlib import Path
     import os
 
-    path = Path(pathToDataself)
+    path = Path(path_to_datashelf)
 
-    if force_new:
+    if path.exists():
+        print('Waring: removing old directory')
         shutil.rmtree(path)
     path.mkdir(parents=True, exist_ok=True)
 
     # add subfolders database
-    Path(os.path.join(pathToDataself, 'database')).mkdir()
-    Path(os.path.join(pathToDataself, 'mappings')).mkdir()
-    Path(os.path.join(pathToDataself, 'rawdata')).mkdir()
+    Path(os.path.join(path_to_datashelf, 'database')).mkdir()
+    Path(os.path.join(path_to_datashelf, 'mappings')).mkdir()
+    Path(os.path.join(path_to_datashelf, 'rawdata')).mkdir()
 
     # create mappings
-    os.makedirs(os.path.join(pathToDataself, 'mappings'), exist_ok=True)
+    os.makedirs(os.path.join(path_to_datashelf, 'mappings'), exist_ok=True)
     shutil.copyfile(
         os.path.join(MODULE_PATH, 'data/regions.csv'),
-        os.path.join(pathToDataself, 'mappings/regions.csv'),
+        os.path.join(path_to_datashelf, 'mappings/regions.csv'),
     )
     shutil.copyfile(
         os.path.join(MODULE_PATH, 'data/continent.csv'),
-        os.path.join(pathToDataself, 'mappings/continent.csv'),
+        os.path.join(path_to_datashelf, 'mappings/continent.csv'),
     )
     shutil.copyfile(
         os.path.join(MODULE_PATH, 'data/country_codes.csv'),
-        os.path.join(pathToDataself, 'mappings/country_codes.csv'),
+        os.path.join(path_to_datashelf, 'mappings/country_codes.csv'),
     )
 
     sourcesDf = pd.DataFrame(columns=SOURCE_META_FIELDS)
-    filePath = os.path.join(pathToDataself, 'sources.csv')
+    filePath = os.path.join(path_to_datashelf, 'sources.csv')
     sourcesDf.to_csv(filePath,  index=False)
 
     inventoryDf = pd.DataFrame(columns=INVENTORY_FIELDS)
-    filePath = os.path.join(pathToDataself, 'inventory.csv')
+    filePath = os.path.join(path_to_datashelf, 'inventory.csv')
     inventoryDf.to_csv(filePath)
-    git.Repo.init(pathToDataself)
+    git.Repo.init(path_to_datashelf)
 
 def _open_dialog_for_user():
     # Linux

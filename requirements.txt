@@ -1,9 +1,10 @@
 appdirs
-pandas>=1.1.0
+pandas>=2.0.2
 numpy
 gitpython
 openscm-units
 pint>=0.11
+pint-pandas>0.6.2
 pycountry
 fuzzywuzzy
 pint-xarray
@@ -13,7 +14,7 @@ openpyxl
 pyam-iamc>=1.1.0
 hdx-python-country
 networkx >=2.4.0
-xarray
+xarray>=2024.9.0
 pint-xarray
 deprecated
 xlsxwriter
