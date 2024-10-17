@@ -6,9 +6,6 @@ Data structures
     .. autoclass:: datatoolbox.Datatable
        :members:
 
-    .. autoclass:: datatoolbox.TableSet
+    .. autoclass:: datatoolbox.DataSet
        :members:
-       
-    .. autoclass:: datatoolbox.MetaData
-       :members:
-      
+             

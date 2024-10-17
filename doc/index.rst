@@ -34,11 +34,12 @@ Package content:
 -----------------
 
 .. toctree::
-   :maxdepth: 3
+   :maxdepth: 2
 
    data_structures
-   core
    database
+   database_gitrepomanager
+   core
    tools 
    license
    help

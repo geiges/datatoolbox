@@ -1,8 +1,9 @@
 CSV-based Database
 **************************
 
-.. toctree::
-  :maxdepth: 3
+.. autoclass:: datatoolbox.database.Database
+  :members:
 
-  database_database
-  database_gitrepomanager
+
+
+

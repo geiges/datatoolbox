@@ -432,7 +432,7 @@ def load_as_xdataset(
     return ds
 
 
-# %%
+# %% Classes
 class Datatable(pd.DataFrame):
     """
     Datatable
