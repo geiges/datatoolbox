@@ -23,3 +23,4 @@ pandas_indexing
 python-calamine
 pytest-cov
 treelib
+-e .
