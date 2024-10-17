@@ -21,7 +21,7 @@ Currently datatoolbox is set up that the property variable is generated automati
 
 - Emissions|CO2|Transport
 - Emissions|CO2|Electricity_generation
-- Emissions|KYOTOGHG|AR4
+- Energy|Secondary_Energy|Electricity
 - Population
 
 The **pathway** is category is related to the modeling community and describes how the data is collected or produced. But unrelated to modeling, historic data would be indicated here. Pathway is constructed from the two related properties scenario and model (optional). 
@@ -55,7 +55,7 @@ Finally, the the table ID is constructed by merging the property strings variabl
 
 
 
-# Data structure: 
+# Database structure: 
 
 ## Inventory
 
@@ -194,7 +194,7 @@ dt.commitTables(tables, message= "Commiting nutiple tables")
 
 
 
-## DataSet 
+## TableSet 
 
 ```
 print(type(tables))
@@ -203,19 +203,24 @@ A TableSet is a dictionary with minor additional functionalities
 
 
 
-## Interfaces to other python data packages
+## Interfaces to other data types
 
-### Excel
+### pandas wide dataframe
 ```
-tables.to_excel('output_test.xlsx')
+res = dt.findp(source='PRIMAP_2019')
+iamDataFrame = res.as_wide_dataframe()
 ```
 ### PyIAM
 ```
-iamDataFrame = tables.to_IamDataFrame()
+res = dt.findp(source='PRIMAP_2019')
+iamDataFrame = res.as_pyam(
 ```
 ### XArray
+```
+res = dt.findp(source='PRIMAP_2019')
+xarra_dataset = res.as_xarray()
+```
 
-### Emission module PIK
 
 
 

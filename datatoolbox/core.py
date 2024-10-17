@@ -32,7 +32,7 @@ if config.DEBUG:
 # import pint
 
 from copy import copy
-from treelib import Tree
+from treelib import Tree as _Tree
 
 import importlib
 import types
@@ -259,7 +259,7 @@ class Aggregator:
     def _dict2tree(self, relation: dict):
         trees = list()
         for source, target in relation.items():
-            tree = Tree()
+            tree = _Tree()
             root = tree.create_node(source, source)
 
             if isinstance(target, list):

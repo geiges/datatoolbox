@@ -24,7 +24,7 @@ if _config.AVAILABLE_XARRAY:
 
 from . import pyam
 
+from . import word
+
 if _config.DEBUG:
     print("Tools initialised in {:2.4f} seconds".format(_time.time() - tt))
-
-from . import word

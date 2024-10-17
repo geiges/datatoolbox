@@ -684,6 +684,13 @@ class Database:
             os.path.join(config.MODULE_DATA_PATH, "datashelf_contents.csv")
         )
 
+    def get_path_of_source(self, sourceID):
+        """
+        Returns the harddisk path of a given source.
+
+        """
+        return self._get_source_path()
+
     def get_remote_summary(self):
         remote_repo_path = os.path.join(
             config.PATH_TO_DATASHELF, "remote_sources", "source_states.csv"

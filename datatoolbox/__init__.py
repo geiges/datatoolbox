@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
------------ DATA TOOL BOX -------------
+----------- DATATOOLBOX -------------
 This is a python tool box project for handling global datasets.
 It contains the following features:
 
@@ -92,6 +92,10 @@ if config.DEBUG:
 # Predefined sets for regions and scenrarios
 
 from .sets import SCENARIOS, REGIONS, PATHWAYS
+
+# %% indexing
+
+from . import indexing as idx
 
 # %% UNITS
 

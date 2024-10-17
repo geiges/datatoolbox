@@ -17,6 +17,17 @@ Getting started
    :maxdepth: 2
 
    first_steps
+   
+   
+Tutorial
+-----------------
+
+.. toctree::
+   :maxdepth: 1
+    
+   tutorial_data_integration
+   tutorial_advanced_data_integration
+   tutorial_database
 
 
 Package content:

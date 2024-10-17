@@ -735,12 +735,11 @@ class Datatable(pd.DataFrame):
         """
         Append data to the datatable
 
-
         Parameters
         ----------
         other : datatable
             New data that will be added to the datatable.
-        **kwargs : TYPE
+        kwargs : TYPE
             Default pandas append arguments.
 
         Returns
@@ -789,6 +788,7 @@ class Datatable(pd.DataFrame):
     def copy(self, deep=True):
         """
         Make a copy of this Datatable object Parameters
+
         ----------
         deep : boolean, default True
             Make a deep copy, i.e. also copy data
@@ -796,7 +796,6 @@ class Datatable(pd.DataFrame):
         -------
             copy : Datatable
         """
-        # FIXME: this will likely be unnecessary in pandas >= 0.13
         data = self._mgr
         if deep:
             data = data.copy(deep=True)
@@ -853,6 +852,18 @@ class Datatable(pd.DataFrame):
 
     @classmethod
     def from_multi_indexed_dataframe(cls, df):
+        """
+        Class function to create a datatable from a multi-indexed dataframe
+
+        Parameters
+        ----------
+        df : multi index dataframe
+
+        Returns
+        -------
+        table : Datatable
+
+        """
         # find unique index
         idx_ames_to_meta = [
             x
@@ -875,7 +886,7 @@ class Datatable(pd.DataFrame):
             DESCRIPTION.
         idf : pyam dataframe
             dataframe that contrains the data that is used to create the datatable.
-        **kwargs : TYPE
+        kwargs : TYPE
             DESCRIPTION.
 
         Returns
@@ -1131,7 +1142,7 @@ class Datatable(pd.DataFrame):
         Return a new datatable with a mult-index that has all meta data assigned
 
         Parameters
-        -------
+        ----------
             exclude_meta: optinal list of meta keys that should be ignored
 
         Returns
@@ -1252,6 +1263,7 @@ class Datatable(pd.DataFrame):
             If true, the yearly change is computed in the forward direction, otherwise
             backwards.
             Default is forward.
+
         """
 
         if forward:

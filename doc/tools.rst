@@ -4,11 +4,11 @@ Datatoolbox - tools
 
 .. toctree::
   :maxdepth: 2
-
-  excel
-  matplotlib  
+ 
   pandas
   xarray
+  tool_pyam
+  tool_word
 
 
 
