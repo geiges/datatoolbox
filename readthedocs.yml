@@ -15,7 +15,7 @@ sphinx:
 
 # Optionally build your docs in additional formats such as PDF
 formats:
-  - all
+  - html
 build:
 
   os: ubuntu-22.04
