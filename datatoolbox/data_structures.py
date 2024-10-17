@@ -17,6 +17,7 @@ import xarray as xr
 from copy import copy, deepcopy
 import ast
 from . import core
+from . import indexing
 from . import config
 import traceback
 from . import util
@@ -1131,7 +1132,7 @@ class Datatable(pd.DataFrame):
 
         """
 
-        return core.slim_index(self)
+        return indexing.slim_index(self)
 
     def to_multi_index_dataframe(
         self,

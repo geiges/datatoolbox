@@ -8,13 +8,12 @@ Created on Wed Oct 16 08:49:32 2024
 
 import numpy as np
 from datatoolbox import mapping as mapp
-
+import pandas_indexing as pix
 
 # %% import functionality from pandas_indexing
 from pandas_indexing import isin, ismatch
 
 
-# %%
 def convert_idx_string_to_iso(index, iso_type="alpha3"):
     from datatoolbox.util import identifyCountry
 
@@ -47,6 +46,66 @@ def convert_idx_string_to_iso(index, iso_type="alpha3"):
     elif iso_type == "numISO":
         iso_index = mapp.countries.codes.loc[iso_index, "numISO"].astype(int)
     return iso_index
+
+
+def slim_index(df):
+    """
+    Function to move all unique index levels to the meta of the dataframe
+
+    Parameters
+    ----------
+    df : pd.Dataframe
+        Dataframe to squeeze.
+
+    Returns
+    -------
+    df : pd.Dataframe
+        resulting dataframe with squeezed index and filled meta.
+
+    """
+
+    levels_to_squeeze = [
+        x.name
+        for x in df.index.levels
+        if len(pix.projectlevel(df.index, x.name).unique()) == 1
+    ]
+    level_values = [x[0] for x in df.index.levels if x.name in levels_to_squeeze]
+
+    for level, value in zip(levels_to_squeeze, level_values):
+        df.meta[level] = value
+
+    df = df.droplevel(levels_to_squeeze)
+
+    return df
+
+
+def blow_index(df, levels_to_add=None):
+    """
+    Unsqueeze levels from meta into the (multi-index) of the dataframe.
+
+    Parameters
+    ----------
+    df : pd.Dataframe
+        Dataframe with levels squeezed to meta.
+    levels_to_add : list, optional
+        Optional parameter to restrict the unsqueezed levels to the given list. The default is None.
+
+    Returns
+    -------
+    df : pd.Dataframe
+        resulting dataframe with unsqueezed meta.
+
+
+    """
+
+    # check that values are str
+    idx_meta = {x: y for x, y in df.meta.items() if isinstance(y, (int, float, str))}
+
+    if levels_to_add is not None:
+        idx_meta = {x: y for x, y in idx_meta.items() if x in levels_to_add}
+    df = pix.assignlevel(df, **idx_meta)
+
+    return df
 
 
 def year_indexes_only(index):

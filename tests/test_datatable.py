@@ -290,7 +290,7 @@ def test_loss_less_csv_write_read():
 def test_blow_index():
     df = df1.copy()
 
-    mi_df = dt.core.blow_index(
+    mi_df = dt.indexing.blow_index(
         df, levels_to_add=["variable", "pathway", "source", "unit"]
     )
 
@@ -313,7 +313,7 @@ def test_slim_index():
         columns=[2020, 2030],
     )
 
-    slim_df = dt.core.slim_index(dt.Datatable(test_df))
+    slim_df = dt.indexing.slim_index(dt.Datatable(test_df))
     assert "Emissions|CO2" == slim_df.meta["variable"]
 
 

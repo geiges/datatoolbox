@@ -97,6 +97,11 @@ tt_pint = time.time()
 
 
 class Unit_Registry:
+    """
+    Pint unit registry using openscm units with additional convenience functionality
+
+    """
+
     def __init__(self):
         pass
 
@@ -383,65 +388,7 @@ LOG = dict()
 LOG["tableIDs"] = list()
 
 
-# %% functions
-def slim_index(df):
-    """
-    Function to move all unique index levels to the meta of the dataframe
-
-    Parameters
-    ----------
-    df : pd.Dataframe
-        Dataframe to squeeze.
-
-    Returns
-    -------
-    df : pd.Dataframe
-        resulting dataframe with squeezed index and filled meta.
-
-    """
-
-    levels_to_squeeze = [
-        x.name
-        for x in df.index.levels
-        if len(pix.projectlevel(df.index, x.name).unique()) == 1
-    ]
-    level_values = [x[0] for x in df.index.levels if x.name in levels_to_squeeze]
-
-    for level, value in zip(levels_to_squeeze, level_values):
-        df.meta[level] = value
-
-    df = df.droplevel(levels_to_squeeze)
-
-    return df
-
-
-def blow_index(df, levels_to_add=None):
-    """
-    Unsqueeze levels from meta into the (multi-index) of the dataframe.
-
-    Parameters
-    ----------
-    df : pd.Dataframe
-        Dataframe with levels squeezed to meta.
-    levels_to_add : list, optional
-        Optional parameter to restrict the unsqueezed levels to the given list. The default is None.
-
-    Returns
-    -------
-    df : pd.Dataframe
-        resulting dataframe with unsqueezed meta.
-
-
-    """
-
-    # check that values are str
-    idx_meta = {x: y for x, y in df.meta.items() if isinstance(y, (int, float, str))}
-
-    if levels_to_add is not None:
-        idx_meta = {x: y for x, y in idx_meta.items() if x in levels_to_add}
-    df = pix.assignlevel(df, **idx_meta)
-
-    return df
+# %% Functions
 
 
 def is_known_entity(variable):
