@@ -63,3 +63,9 @@ def test_function_getUnit():
     dt.core.getUnit("°C")
     dt.core.getUnit("$")
     dt.core.getUnit("€")
+
+
+def test_is_valid_unit():
+    assert dt.core.is_validt_unit("m/s")
+
+    assert not dt.core.is_validt_unit("no_unit")

@@ -645,6 +645,29 @@ def osIsWindows():
         return False
 
 
+def is_validt_unit(unit):
+    """
+    Function to test if unit string is a valid unit
+
+    Parameters
+    ----------
+    unit : TYPE
+        DESCRIPTION.
+
+    Returns
+    -------
+    bool
+        DESCRIPTION.
+
+    """
+    try:
+        getUnit(unit)
+    except Exception:
+        return False
+    else:
+        return True
+
+
 def getUnit(string, ur=None):
     """
     Return the pint unit for a given unit string. Compared to the original

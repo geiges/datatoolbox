@@ -36,6 +36,7 @@ import tqdm
 logger = logging.getLogger(__name__)
 
 
+# used  in __init__
 try:
     from hdx.location.country import Country
 
@@ -59,124 +60,8 @@ except Exception:
         return None
 
 
-# colorGenerator = dp.deprecated(_plt.colorGenerator,
-#                                reason="please import from matplotlib toolkid",
-#                                version='0.4.0')
-# savefig = dp.deprecated(_plt.savefig,
-#                                reason="please import from matplotlib toolkid",
-#                                version='0.4.0')
-
-
-def diff_eps(df1, df2, eps=1e-6):
-    """
-    Identify differences between two Datatables higher than a defined treshold.
-
-    Returns a pandas dataframe with all changes
-    """
-    assert (df1.columns == df2.columns).all(), "DataFrame column names are different"
-    if any(df1.dtypes != df2.dtypes):
-        "Data Types are different, trying to convert"
-        df2 = df2.astype(df1.dtypes)
-    if df1.equals(df2):
-        return None
-    else:
-        # need to account for np.nan != np.nan returning True
-        diff_mask = ((df1 - df2).abs() > eps) & ~(
-            ((df1.isnull()) & df2.isnull()).isnull()
-        )
-        ne_stacked = diff_mask.stack()
-        changed = ne_stacked[ne_stacked]
-        changed.index.names = ["id", "col"]
-        difference_locations = np.where(diff_mask)
-        changed_from = df1.values[difference_locations]
-        changed_to = df2.values[difference_locations]
-        return pd.DataFrame(
-            {"from": changed_from, "to": changed_to}, index=changed.index
-        )
-
-
-def diff(df1, df2):
-    """
-    Identify differences between two Datatables.
-
-    Returns a pandas dataframe with all changes
-    """
-    assert (df1.columns == df2.columns).all(), "DataFrame column names are different"
-    if any(df1.dtypes != df2.dtypes):
-        "Data Types are different, trying to convert"
-        df2 = df2.astype(df1.dtypes)
-    if df1.equals(df2):
-        return None
-    else:
-        # need to account for np.nan != np.nan returning True
-        diff_mask = (df1 != df2) & ~(df1.isnull() & df2.isnull())
-        ne_stacked = diff_mask.stack()
-        changed = ne_stacked[ne_stacked]
-        changed.index.names = ["id", "col"]
-        difference_locations = np.where(diff_mask)
-        changed_from = df1.values[difference_locations]
-        changed_to = df2.values[difference_locations]
-        return pd.DataFrame(
-            {"from": changed_from, "to": changed_to}, index=changed.index
-        )
-
-
-def isUnit(unit):
-    try:
-        core.getUnit(unit)
-    except Exception:
-        return False
-    else:
-        return True
-
-
-def scatterIndicatorComparison(tableX, tableY):
-    timeCol = list(set(tableY.columns).intersection(set(tableX.columns)))
-    for ISOcode in tableX.index:
-        coName = mapp.countries.codes.name.loc[ISOcode]
-        #
-        #    p = plt.plot(tableX.loc[ISOcode,timeCol4], tableY.loc[ISOcode,timeCol4],linewidth=.2)
-        #    color = p[0].get_color()
-        #    p = plt.scatter(tableX.loc[ISOcode,timeCol], tableY.loc[ISOcode,timeCol], facecolors=color, edgecolors=color)
-        #    plt.scatter(tableX.loc[ISOcode,timeCol2], tableY.loc[ISOcode,timeCol2], s=40, facecolors='none', edgecolors=color)
-        #    plt.scatter(tableX.loc[ISOcode,timeCol3], tableY.loc[ISOcode,timeCol3], s=40, facecolors='none', edgecolors=color)
-        #
-        p = plt.scatter(
-            tableX.loc[ISOcode, timeCol], tableY.loc[ISOcode, timeCol], s=100
-        )
-
-        plt.text(
-            tableX.loc[ISOcode, timeCol] + 0.1,
-            tableY.loc[ISOcode, timeCol] + 0.2,
-            coName,
-        )
-    plt.xlabel(tableX.ID)
-    plt.ylabel(tableY.ID)
-
-    plt.xlim([0, 60])
-    plt.ylim([0, 20])
-    plt.tight_layout()
-
-
-# def harmonize_IPCC(startYear, endYear, startValue=None, endValue=None):
-#
-#    assert (startValue is not None) or (endValue is not None)
-#
-#    if endValue is None:
-#
-#
-#        e
-
-
+# used by Datatable.clean
 def cleanDataTable(dataTable):
-    # ensure valid ISO or region IDs
-    # invalidSpatialIDs = dataTable.index.difference(mapp.getValidSpatialIDs())
-    # if not invalidSpatialIDs.empty:
-    #     print(
-    #         f"Removing unknown regions from dataTable {dataTable.meta.get('ID', 'unnamed')}:",
-    #         ", ".join(invalidSpatialIDs)
-    #     )
-    #     dataTable = dataTable.loc[dataTable.index.difference(invalidSpatialIDs)]
     if "standard_region" in dataTable.columns:
         dataTable = dataTable.reset_index("region").set_index(
             ["region", "standard_region"]
@@ -203,6 +88,7 @@ def cleanDataTable(dataTable):
     return dataTable
 
 
+# used by indexing.convert_idx_string_to_iso
 def identifyCountry(string):
     # numeric ISO code
     try:
