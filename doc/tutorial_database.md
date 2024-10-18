@@ -1,4 +1,4 @@
-# Tutorial -  Understanding the database structure
+# 3) Tutorial -  Understanding the database structure
 
 ![](figures/datatoolbox_data_flows.png)
 

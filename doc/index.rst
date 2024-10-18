@@ -17,6 +17,7 @@ Getting started
    :maxdepth: 2
 
    first_steps
+   code_structure
    
    
 Tutorial

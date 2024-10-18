@@ -1,4 +1,4 @@
-Git Repository Manager Class
+Git Repository Manager
 ----------------------------
 
 .. autoclass:: datatoolbox.database.GitRepository_Manager
