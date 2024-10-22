@@ -103,11 +103,19 @@ index_to_read = data.index.unique('iso3').intersection(dt.mapping.getValidSpatia
 # extract individual entities
 
 tables_to_commit = list()
+# loop over individual entitiess
 for code, code_name in entity_mapping.items():
+
+    # select columns of entity
     columns_to_read = [col for col in data.columns if col[:-5] == code]
     
+    # subselect data
     df = data.loc[index_to_read,columns_to_read]
+    
+    # prepare columns as integer yearss
     df.columns = [int(x.split('_')[1]) for x in df.columns]
+    
+    # prepare index
     df = df.idx.project('iso3')
     
     meta ={'entity' : code_name,
@@ -115,6 +123,7 @@ for code, code_name in entity_mapping.items():
            'source' : source,
            'unit' : unit_mapping[code]} 
     
+    #create and add table
     table = dt.Datatable(df, meta = meta)
     
     tables_to_commit.append(table)       
@@ -136,64 +145,3 @@ sourceMeta = {
 dt.commitTables(tables_to_commit, sourceMetaDict = sourceMeta, message='HDI_2024 data')
     
 ```
-
-#!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""
-Created on Fri Nov 18 14:48:20 2022
-
-@author: ageiges
-"""
-
-
-import datatoolbox as dt
-import pandas as pd
-
-import pandas as pd
-import datatoolbox as dt
-import xarray as xr
-import datatoolbox as dt
-from pandas_indexing  import accessors
-#%%
-meta_file = '/Users/andreasgeiges/Documents/python/ca_data_management/data/HDI/HDR21-22_Composite_indices_metadata.xlsx'
-data_file = '/Users/andreasgeiges/Documents/python/ca_data_management/data/HDI/HDR21-22_Composite_indices_complete_time_series.csv'
-year = 2021
-source = f'HDI_{year}'
-
-sourceMeta = {
-    'SOURCE_ID':source,
-    'collected_by': 'AG',
-    'date': dt.core.get_date_string(),
-    'source_url': 'http://hdr.undp.org/en/data',
-    'licence': 'open source',
-}
-#%%
-meta_data = pd.read_excel(meta_file, index_col =1).dropna()
-
-codes_to_read = ['hdi', 'le', 'eys', 'mys', 'gnipc']
-
-code_names = [meta_data.loc[x,'Full name'] for x in codes_to_read]
-code_names = [x.split('(')[0].strip().replace(' ', '_') for x in code_names]
-
-data = pd.read_csv(data_file, index_col=list(range(4)))
-index_to_read = data.index.unique('iso3').intersection(dt.mapp.getValidSpatialIDs())
-
-
-tables_to_commit = list()
-for code, code_name in zip(codes_to_read, code_names):
-    columns_to_read = [col for col in data.columns if col[:-5] == code]
-    
-    df = data.loc[index_to_read,columns_to_read]
-    df.columns = [int(x.split('_')[1]) for x in df.columns]
-    df = df.idx.project('iso3')
-    
-    meta ={'entity' : code_name,
-           'scenario' : 'Historic',
-           'source' : source} 
-    
-    table = dt.Datatable(df, meta = meta)
-    
-    tables_to_commit.append(table)
-    
-dt.commitTables(tables_to_commit, sourceMetaDict = sourceMeta, message='HDI_2021 data')
-    
