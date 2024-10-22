@@ -4,9 +4,9 @@
 
 Convert data and manage quality
 
-- numerical format
-- defines unit
-- Recognizable IDs for regions (ISO + predefined regions)
+- Convertion to numerical format
+- define units of entities
+- Recognizable identifiers for regions (ISO + predefined regions)
 
 Mapping of meta data
 
@@ -31,6 +31,7 @@ Old file name: "HDR21-22_Composite_indices_complete_time_series.csv"
 
 
 ## Excercises: Data Read-in
+Steps:
 - Download meta data
 - Find mapping for column names to extract the indices for the individual 
 datatables
