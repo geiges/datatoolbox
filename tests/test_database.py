@@ -6,12 +6,27 @@ Created on Thu May 28 19:56:03 2020
 @author: ageiges
 """
 
+import os
 import copy
+import pytest
 import datatoolbox as dt
 import pandas as pd
 from util_for_testing import df, df2, sourceMeta
 
 dt.admin.switch_database_to_testing()
+
+
+def test_unique():
+    res = dt.findp()
+    list(res.loc[:, "source"].unique()) == ["Numbers_2020"]
+
+
+def test_create_empty_datashelf():
+    _path = os.path.abspath("./test_db")
+    dt.core.DB.create_empty_datashelf(_path)
+    import shutil
+
+    shutil.rmtree(_path)
 
 
 def test_validate():
@@ -175,6 +190,119 @@ def test_aux_stuff_db():
 
 def test_gitManager():
     manager = dt.core.DB.gitManager
+
+
+def test_inconsitency_error():
+    dt.commitTable(df, message="add correct table", sourceMetaDict=sourceMeta)
+
+    # make manual change
+    df.iloc[0, 0] = 12
+
+    # datatable.meta["creator"] = config.CRUNCHER
+    sourcePath = os.path.join("database", df.source())
+    file_path = os.path.join(
+        dt.config.PATH_TO_DATASHELF, sourcePath, "tables", df.getTableFileName()
+    )
+
+    gitm = dt.core.DB.gitManager
+
+    # test validity
+    gitm._validateRepository("XYZ_2020")
+
+    # introduce manual change
+    df.to_csv(file_path)
+
+    # test error raised
+    with pytest.raises(Exception):
+        gitm._validateRepository("XYZ_2020")
+
+    # fix
+    dt.admin.fix_brocken_DB("XYZ_2020", how="commmit_source_changes")
+    gitm._validateRepository("XYZ_2020")
+
+
+def test_fix_inconsitency_error():
+    dt.commitTable(df, message="add correct table", sourceMetaDict=sourceMeta)
+
+    # make manual change
+    df.iloc[0, 0] = 12
+
+    # datatable.meta["creator"] = config.CRUNCHER
+    sourcePath = os.path.join("database", df.source())
+    file_path = os.path.join(
+        dt.config.PATH_TO_DATASHELF, sourcePath, "tables", df.getTableFileName()
+    )
+
+    gitm = dt.core.DB.gitManager
+
+    # test validity
+    gitm._validateRepository("XYZ_2020")
+
+    # introduce manual change
+    df.to_csv(file_path)
+
+    # test error raised
+    with pytest.raises(Exception):
+        gitm._validateRepository("XYZ_2020")
+
+    # fix
+    dt.admin.fix_brocken_DB(sourceID="XYZ_2020", how="reset_source_revision")
+    gitm._validateRepository("XYZ_2020")
+
+
+def test_fix_updated_source_error():
+    dt.commitTable(df, message="add correct table", sourceMetaDict=sourceMeta)
+    sourceID = "XYZ_2020"
+    # make manual change
+    df.iloc[0, 0] = 12
+
+    # datatable.meta["creator"] = config.CRUNCHER
+    # sourcePath = os.path.join("database", df.source())
+
+    gitm = dt.core.DB.gitManager
+
+    # test validity
+    gitm._validateRepository(sourceID)
+
+    repo = gitm[sourceID]
+    repo_path = repo.working_dir
+    # introduce manual change
+
+    # df.meta["category"] = "Industrial_processes"
+    # df.generateTableID()
+    file_path = os.path.join(repo_path, "tables", df.getTableFileName())
+    df.to_csv(file_path)
+
+    # sourceInventory = dt.inventory().loc[dt.inventory().source == sourceID, :]
+    # sourceInventory.to_csv(os.path.join(repo_path, "source_inventory.csv"))
+    # gitm.gitAddFile(
+    #     sourceID, os.path.join(repo_path, "source_inventory.csv")
+    # )
+    repo.index.add([file_path])
+    commit = repo.index.commit("Add new revison in source")
+    new_hash = commit.hexsha
+
+    # test error raised
+    with pytest.raises(Exception):
+        gitm._validateRepository(sourceID)
+
+    # fix
+    dt.admin.fix_brocken_DB(sourceID=sourceID, how="fix_sources_inventory")
+    gitm._validateRepository(sourceID)
+
+    assert dt.sourceInfo().loc[sourceID, "git_commit_hash"] == new_hash
+
+
+def test_inventory_tables_compare():
+    dt.admin.compare_source_inventory_to_main("XYZ_2020")
+
+
+def test_source_log():
+    dt.admin.get_source_log()
+
+
+def test_unique_for_db():
+    dt.database.unique(dt.inventory())
 
 
 if __name__ == "__main__":

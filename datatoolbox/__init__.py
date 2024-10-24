@@ -109,7 +109,6 @@ if db_connected:
 
     updateTable = core.DB.updateTable
     updateTables = core.DB.updateTables
-    updateTablesAvailable = core.DB.updateTablesAvailable
 
     removeTable = core.DB.removeTable
     removeTables = core.DB.removeTables
@@ -122,8 +121,6 @@ if db_connected:
     getTablesAvailable = core.DB.getTablesAvailable
 
     isAvailable = core.DB._tableExists
-
-    updateExcelInput = core.DB.updateExcelInput
 
     sourceInfo = core.DB.sourceInfo
     inventory = core.DB.returnInventory

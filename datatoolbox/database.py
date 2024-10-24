@@ -48,31 +48,6 @@ if config.DEBUG:
     print("Database -> Import libary in {:2.4f} seconds".format(time.time() - tt))
 
 
-# helper funtions
-def restore_source(repoName):
-    """
-    Restores the data respository based on the last working git hash in the inventory file.
-    After a successfulr restorations, datatoolbox need to be imported from scratch. For notebooks
-    the restart of the kernal might be required.
-
-    Parameters
-    ----------
-    repoName : str
-        Source ID.
-
-    Returns
-    -------
-    None.
-
-    """
-
-    sources = pd.read_csv(config.SOURCE_FILE, index_col="SOURCE_ID")
-    git_hash = sources.git_commit_hash.loc[repoName]
-    repoPath = os.path.join(config.PATH_TO_DATASHELF, "database", repoName)
-    git_repo = git.Repo(repoPath)
-    git_repo.git.execute(["git", "reset", "--hard", git_hash])
-
-
 def unique(table, field=None):
     # %%
     unique_dict = dict()
@@ -96,6 +71,8 @@ def unique(table, field=None):
         "display.max_rows", None, "display.max_columns", None
     ):  # more options can be specified also
         print(unique_data)
+
+    # return unique_data
 
 
 # %% Database
@@ -362,7 +339,7 @@ class Database:
     def available_remote_data_updates(self):
         return self.gitManager.available_remote_data_updates()
 
-    def create_empty_datashelf(self, modulePath, pathToDataself):
+    def create_empty_datashelf(self, pathToDataself):
         """
         Method to create the required files for an empty csv-based data base.
         (Equivalent to the fucntions in admin.py)
@@ -376,7 +353,7 @@ class Database:
         (datashelf / "rawdata").mkdir(exist_ok=True)
 
         # create mappings
-        modulePath = Path(modulePath)
+        modulePath = Path(config.MODULE_PATH)
 
         for fn in ("regions.csv", "continent.csv", "country_codes.csv"):
             shutil.copyfile(modulePath / "data" / fn, datashelf / "mappings" / fn)
@@ -952,50 +929,6 @@ class Database:
                 self.add_to_inventory(dataTable)
         self._gitCommit(message)
 
-    def updateTablesAvailable(self, private_access_token):
-        """
-        Method to update module data folder with the latest
-        datashelf contents on Gitlab
-
-        Requirements:
-
-            - private_access_token: generated on Gitlab
-
-        """
-
-        try:
-            import gitlab
-        except ImportError:
-            print("python-gitlab not available: Install with mamba or conda")
-            raise
-
-        gl = gitlab.Gitlab(private_token=private_access_token)
-        # define group
-        group = gl.groups.get("climateanalytics/datashelf")
-        projects = group.projects.list(include_subgroups=True, all=True)
-        print("fetching datashelf contents...")
-        # init list
-        rows = []
-        for project in projects:
-            # append
-            rows.append(
-                {
-                    "table": project.name,
-                    "last_update": pd.to_datetime(project.last_activity_at),
-                    "description": project.description,
-                    #'fetched'        : pd.to_datetime('today')
-                }
-            )
-        # make df
-        tables = pd.DataFrame(rows)
-        # change datetime
-        tables["last_update"] = tables["last_update"].dt.strftime("%d-%m-%Y")
-
-        tables.to_csv(
-            os.path.join(config.MODULE_DATA_PATH, "datashelf_contents.csv"), index=False
-        )
-        print("done")
-
     def validate_ID(self, ID, print_statement=True):
         """
         Method to chekc the validity of a table ID and check the state of the
@@ -1042,24 +975,6 @@ class Database:
         print(BLACK)
 
         return all(valid)
-
-    def removeTables_of_source(self, sourceID, IDList):
-        if not self.isSource(sourceID):
-            raise (BaseException("source  does not exist"))
-
-        files_on_disk = list()
-        for tableID in IDList:
-            filePath = core.DB._getTableFilePath(tableID)
-            if os.path.exists(filePath):
-                files_on_disk.append(tableID)
-
-        files = ["tables/" + core.generate_table_file_name(x) for x in files_on_disk]
-
-        self.gitManager.gitRemoveFiles(sourceID, files)
-
-        self.remove_from_inventory(IDList)
-
-        self._gitCommit(f"{len(IDList)} tables of {sourceID} removed")
 
     def removeTables(self, IDList):
         """
@@ -1172,18 +1087,6 @@ class Database:
 
     def test_ssh_remote_connection(self):
         return self.gitManager.test_ssh_remote_connection()
-
-    def updateExcelInput(self, fileName):
-        """
-        This function updates all data values that are defined in the input sheet
-        in the given excel file
-        """
-        if config.DB_READ_ONLY:
-            assert self._validateRepository()
-        ins = io_tools.Inserter(fileName="demo.xlsx")
-        for setup in ins.getSetups():
-            dataTable = self.getTable(setup["dataID"])
-            ins._writeData(setup, dataTable)
 
     def importSourceFromRemote(self, remoteName):
         """
@@ -1503,9 +1406,6 @@ class GitRepository_Manager:
 
         self.remote_sources = rem_sources_df
         return repo
-
-    def _gitUpdateFile(self, repoName, filePath):
-        pass
 
     def _validateRepository(self, sourceID):
         """
