@@ -121,31 +121,31 @@ def growth_rate(datatable):
     return growth_rates
 
 
-def composite_dataframe(tablePrioryList):
-    newColumns = set()
-    newIndex = set()
-    for table in tablePrioryList:
-        newColumns = newColumns.union(table.columns)
-        newIndex = newIndex.union(table.index)
+# def composite_dataframe(tablePrioryList):
+#     newColumns = set()
+#     newIndex = set()
+#     for table in tablePrioryList:
+#         newColumns = newColumns.union(table.columns)
+#         newIndex = newIndex.union(table.index)
 
-    newTable = Datatable(data=None, columns=newColumns, index=newIndex)
+#     newTable = Datatable(data=None, columns=newColumns, index=newIndex)
 
-    metaCollection = dict()
-    for table in tablePrioryList:
-        newTable = newTable.combine_first(table)
+#     metaCollection = dict()
+#     for table in tablePrioryList:
+#         newTable = newTable.combine_first(table)
 
-        for key in table.meta.keys():
-            if key not in metaCollection.keys():
-                metaCollection[key] = set()
+#         for key in table.meta.keys():
+#             if key not in metaCollection.keys():
+#                 metaCollection[key] = set()
 
-            metaCollection[key] = metaCollection[key].union([table.meta[key]])
+#             metaCollection[key] = metaCollection[key].union([table.meta[key]])
 
-    for key in metaCollection.keys():
-        if len(metaCollection[key]) == 1:
-            newTable.meta[key] = list(metaCollection[key])[0]
-        else:
-            newTable.meta[key] = "merged - meta quantity"
-    return newTable
+#     for key in metaCollection.keys():
+#         if len(metaCollection[key]) == 1:
+#             newTable.meta[key] = list(metaCollection[key])[0]
+#         else:
+#             newTable.meta[key] = "merged - meta quantity"
+#     return newTable
 
 
 def to_XDataArray(tableSet, dimensions=["region", "time", "pathway"]):
@@ -431,6 +431,52 @@ def load_as_xdataset(
     ds = xr.merge(data)
 
     return ds
+
+
+def _add_required_meta(data, meta, stacked_dims):
+    for key in stacked_dims.keys():
+        dims_to_add = list()
+        for dim in stacked_dims[key]:
+            if dim in data.index.names:
+                continue
+            else:
+                if dim in meta.columns:
+                    dims_to_add.append(dim)
+        data = data.join(meta.loc[:, dims_to_add])
+        idx_names = set(data.index.names).union(dims_to_add)
+        print(dims_to_add)
+        print(idx_names)
+        data = data.reset_index().set_index(list(idx_names))
+        return data
+
+
+def _add_meta(data, meta, stacked_dims):
+    data = data.join(meta)
+
+    stacked_dims.update({"meta": list(meta.columns)})
+    idx_names = set(data.index.names).union(list(meta.columns))
+    data = data.reset_index().set_index(list(idx_names))
+    return data, stacked_dims
+
+
+def _pack_dimensions(index, **stacked_dims):
+    packed_labels = {}
+    packed_values = {}
+    drop_levels = []
+
+    for dim, levels in stacked_dims.items():
+        labels = pd.MultiIndex.from_arrays([index.get_level_values(x) for x in levels])
+        packed_labels[dim] = labels_u = labels.unique()
+        packed_values[dim] = pd.Index(labels_u.get_indexer(labels), name=dim)
+        drop_levels.extend(levels)
+
+    return (
+        pd.MultiIndex.from_arrays(
+            [index.get_level_values(x) for x in index.names.difference(drop_levels)]
+            + list(packed_values.values())
+        ),
+        packed_labels,
+    )
 
 
 # %% Classes
@@ -1489,7 +1535,7 @@ class TableSet(dict):
         tables = self.copy()
 
         for tableKey in tables.keys():
-            tables[tableKey].convert(newUnit)
+            tables[tableKey] = tables[tableKey].convert(newUnit)
             tables[tableKey].meta["unit"] = newUnit
             tables.inventory.loc[tableKey, "unit"] = newUnit
 
@@ -1925,12 +1971,13 @@ class TableSet(dict):
             if df.empty:
                 continue
             inp_dict = dict()
+            df_copy = df.copy()
 
             if isinstance(df.index, pd.MultiIndex):
                 if native_regions:
-                    df = df.reset_index("standard_region", drop=True)
+                    df_copy = df_copy.reset_index("standard_region", drop=True)
                 else:
-                    df = df.reset_index("region", drop=True)
+                    df_copy = df_copy.reset_index("region", drop=True)
 
             for metaKey in meta_list:
                 if metaKey == "region":
@@ -1939,14 +1986,16 @@ class TableSet(dict):
                     inp_dict[metaKey] = df.meta.get(metaKey, "")
 
             try:
-                df = pd.DataFrame(df.assign(**inp_dict)).reset_index(drop=True)
+                df_copy = pd.DataFrame(df_copy.assign(**inp_dict)).reset_index(
+                    drop=True
+                )
 
             except KeyError as exc:
                 raise AssertionError(
                     f"meta of {variable} does not contain {exc.args[0]}"
                 )
 
-            tables.append(df)
+            tables.append(df_copy)
 
         long_df = pd.concat(tables, ignore_index=True, sort=False)
 
@@ -2086,239 +2135,239 @@ class DataSet(xr.Dataset):
         # return cls.from_wide_dataframe(data, meta=None, stacked_dims=stacked_dims)
 
 
-class Visualization:
-    """
-    This class addes handy built-in visualizations to datatables
-    """
+# class Visualization:
+#     """
+#     This class addes handy built-in visualizations to datatables
+#     """
 
-    def __init__(self, df):
-        self.df = df
+#     def __init__(self, df):
+#         self.df = df
 
-    def availability(self, regions=None):
-        if regions is not None:
-            available_regions = self.df.index.intersection(regions)
+#     def availability(self, regions=None):
+#         if regions is not None:
+#             available_regions = self.df.index.intersection(regions)
 
-            data = self.df.loc[available_regions, :]
-        else:
-            data = self.df
+#             data = self.df.loc[available_regions, :]
+#         else:
+#             data = self.df
 
-            availableRegions = data.index[~data.isnull().all(axis=1)]
-        # print(availableRegions)
-        plt.pcolormesh(data, cmap="RdYlGn_r")
-        self._formatTimeCol()
-        self._formatSpaceCol(data.index)
-        return available_regions
+#             availableRegions = data.index[~data.isnull().all(axis=1)]
+#         # print(availableRegions)
+#         plt.pcolormesh(data, cmap="RdYlGn_r")
+#         self._formatTimeCol()
+#         self._formatSpaceCol(data.index)
+#         return available_regions
 
-    def _formatTimeCol(self):
-        years = self.df.columns.values
+#     def _formatTimeCol(self):
+#         years = self.df.columns.values
 
-        dt = int(len(years) / 10) + 1
+#         dt = int(len(years) / 10) + 1
 
-        xTickts = np.array(range(0, len(years), dt))
-        plt.xticks(xTickts + 0.5, years[xTickts], rotation=45)
-        print(xTickts)
+#         xTickts = np.array(range(0, len(years), dt))
+#         plt.xticks(xTickts + 0.5, years[xTickts], rotation=45)
+#         print(xTickts)
 
-    def _formatSpaceCol(self, regions=None):
-        if regions is None:
-            locations = self.df.index.values
-        else:
-            locations = np.asarray(list(regions))
+#     def _formatSpaceCol(self, regions=None):
+#         if regions is None:
+#             locations = self.df.index.values
+#         else:
+#             locations = np.asarray(list(regions))
 
-        # dt = int(len(locations) / 10)+1
-        dt = 1
-        yTickts = np.array(range(0, len(locations), dt))
-        plt.yticks(yTickts + 0.5, locations[yTickts])
+#         # dt = int(len(locations) / 10)+1
+#         dt = 1
+#         yTickts = np.array(range(0, len(locations), dt))
+#         plt.yticks(yTickts + 0.5, locations[yTickts])
 
-    def plot(self, **kwargs):
-        if "ax" not in kwargs.keys():
-            if "ID" in self.df.meta.keys():
-                fig = plt.figure(self.df.meta["ID"])
-            else:
-                fig = plt.figure("unkown")
-            ax = fig.add_subplot(111)
-            kwargs["ax"] = ax
-        self.df.T.plot(**kwargs)
-        # print(kwargs['ax'])
-        # super(Datatable, self.T).plot(ax=ax)
-        kwargs["ax"].set_title(self.df.meta["entity"])
-        kwargs["ax"].set_ylabel(self.df.meta["unit"])
+#     def plot(self, **kwargs):
+#         if "ax" not in kwargs.keys():
+#             if "ID" in self.df.meta.keys():
+#                 fig = plt.figure(self.df.meta["ID"])
+#             else:
+#                 fig = plt.figure("unkown")
+#             ax = fig.add_subplot(111)
+#             kwargs["ax"] = ax
+#         self.df.T.plot(**kwargs)
+#         # print(kwargs['ax'])
+#         # super(Datatable, self.T).plot(ax=ax)
+#         kwargs["ax"].set_title(self.df.meta["entity"])
+#         kwargs["ax"].set_ylabel(self.df.meta["unit"])
 
-    def html_line(self, fileName=None, paletteName="Category20", returnHandle=False):
-        from bokeh.io import show
-        from bokeh.plotting import figure
-        from bokeh.resources import CDN
-        from bokeh.models import ColumnDataSource
-        from bokeh.embed import file_html
-        from bokeh.embed import components
-        from bokeh.palettes import all_palettes
-        from bokeh.models import Legend
+#     def html_line(self, fileName=None, paletteName="Category20", returnHandle=False):
+#         from bokeh.io import show
+#         from bokeh.plotting import figure
+#         from bokeh.resources import CDN
+#         from bokeh.models import ColumnDataSource
+#         from bokeh.embed import file_html
+#         from bokeh.embed import components
+#         from bokeh.palettes import all_palettes
+#         from bokeh.models import Legend
 
-        tools_to_show = "box_zoom,save,hover,reset"
-        plot = figure(
-            plot_height=600,
-            plot_width=900,
-            toolbar_location="above",
-            tools_to_show=tools_to_show,
-            # "easy" tooltips in Bokeh 0.13.0 or newer
-            tooltips=[("Name", "$name"), ("Aux", "@$name")],
-        )
-        # plot = figure()
+#         tools_to_show = "box_zoom,save,hover,reset"
+#         plot = figure(
+#             plot_height=600,
+#             plot_width=900,
+#             toolbar_location="above",
+#             tools_to_show=tools_to_show,
+#             # "easy" tooltips in Bokeh 0.13.0 or newer
+#             tooltips=[("Name", "$name"), ("Aux", "@$name")],
+#         )
+#         # plot = figure()
 
-        # source = ColumnDataSource(self)
-        palette = all_palettes[paletteName][20]
+#         # source = ColumnDataSource(self)
+#         palette = all_palettes[paletteName][20]
 
-        df = pd.DataFrame([], columns=["year"])
-        df["year"] = self.df.columns
-        for spatID in self.df.index:
-            df.loc[:, spatID] = self.df.loc[spatID].values
-            df.loc[:, spatID + "_y"] = self.df.loc[spatID].values
+#         df = pd.DataFrame([], columns=["year"])
+#         df["year"] = self.df.columns
+#         for spatID in self.df.index:
+#             df.loc[:, spatID] = self.df.loc[spatID].values
+#             df.loc[:, spatID + "_y"] = self.df.loc[spatID].values
 
-        source = ColumnDataSource(df)
-        legend_it = list()
-        import datatoolbox as dt
+#         source = ColumnDataSource(df)
+#         legend_it = list()
+#         import datatoolbox as dt
 
-        for spatID, color in zip(self.df.index, palette):
-            #            coName = mapp.countries.codes.name.loc[spatID]
-            coName = dt.mapp.nameOfCountry(spatID)
-            # plot.line(x=self.columns, y=self.loc[spatID], source=source, name=spatID)
-            c = plot.line(
-                "year",
-                spatID + "_y",
-                source=source,
-                name=spatID,
-                line_width=2,
-                line_color=color,
-            )
-            legend_it.append((coName, [c]))
-        plot.legend.click_policy = "hide"
-        legend = Legend(items=legend_it, location=(0, 0))
-        legend.click_policy = "hide"
-        plot.add_layout(legend, "right")
-        html = file_html(plot, CDN, "my plot")
+#         for spatID, color in zip(self.df.index, palette):
+#             #            coName = mapp.countries.codes.name.loc[spatID]
+#             coName = dt.mapp.nameOfCountry(spatID)
+#             # plot.line(x=self.columns, y=self.loc[spatID], source=source, name=spatID)
+#             c = plot.line(
+#                 "year",
+#                 spatID + "_y",
+#                 source=source,
+#                 name=spatID,
+#                 line_width=2,
+#                 line_color=color,
+#             )
+#             legend_it.append((coName, [c]))
+#         plot.legend.click_policy = "hide"
+#         legend = Legend(items=legend_it, location=(0, 0))
+#         legend.click_policy = "hide"
+#         plot.add_layout(legend, "right")
+#         html = file_html(plot, CDN, "my plot")
 
-        if returnHandle:
-            return plot
+#         if returnHandle:
+#             return plot
 
-        if fileName is None:
-            show(plot)
-        else:
-            with open(fileName, "w") as f:
-                f.write(html)
+#         if fileName is None:
+#             show(plot)
+#         else:
+#             with open(fileName, "w") as f:
+#                 f.write(html)
 
-    def to_map(self, coList=None, year=None):
-        # %%
-        import matplotlib.pyplot as plt
-        import cartopy.io.shapereader as shpreader
-        import cartopy.crs as ccrs
-        import matplotlib
+#     def to_map(self, coList=None, year=None):
+#         # %%
+#         import matplotlib.pyplot as plt
+#         import cartopy.io.shapereader as shpreader
+#         import cartopy.crs as ccrs
+#         import matplotlib
 
-        df = self.df
-        if year is None:
-            year = self.df.columns[-1]
-        if coList is not None:
-            df = df.loc[coList, year]
-        cmap = matplotlib.cm.get_cmap("RdYlGn")
+#         df = self.df
+#         if year is None:
+#             year = self.df.columns[-1]
+#         if coList is not None:
+#             df = df.loc[coList, year]
+#         cmap = matplotlib.cm.get_cmap("RdYlGn")
 
-        #        rgba = cmap(0.5)
-        norm = matplotlib.colors.Normalize(
-            vmin=df.loc[:, year].min(), vmax=df.loc[:, year].max()
-        )
-        if "ID" in list(df.meta.keys()):
-            fig = plt.figure(figsize=[8, 5], num=self.df.ID)
-        else:
-            fig = plt.figure(figsize=[8, 5])
-        ax = plt.axes(projection=ccrs.PlateCarree())
-        #        ax.add_feature(cartopy.feature.OCEAN)
+#         #        rgba = cmap(0.5)
+#         norm = matplotlib.colors.Normalize(
+#             vmin=df.loc[:, year].min(), vmax=df.loc[:, year].max()
+#         )
+#         if "ID" in list(df.meta.keys()):
+#             fig = plt.figure(figsize=[8, 5], num=self.df.ID)
+#         else:
+#             fig = plt.figure(figsize=[8, 5])
+#         ax = plt.axes(projection=ccrs.PlateCarree())
+#         #        ax.add_feature(cartopy.feature.OCEAN)
 
-        shpfilename = shpreader.natural_earth(
-            resolution="110m", category="cultural", name="admin_0_countries"
-        )
-        reader = shpreader.Reader(shpfilename)
-        countries = reader.records()
+#         shpfilename = shpreader.natural_earth(
+#             resolution="110m", category="cultural", name="admin_0_countries"
+#         )
+#         reader = shpreader.Reader(shpfilename)
+#         countries = reader.records()
 
-        for country in countries:
-            if country.attributes["ISO_A3_EH"] in df.index:
-                ax.add_geometries(
-                    country.geometry,
-                    ccrs.PlateCarree(),
-                    color=cmap(norm(df.loc[country.attributes["ISO_A3_EH"], year])),
-                    label=country.attributes["ISO_A3_EH"],
-                    edgecolor="white",
-                )
-        #            else:
-        #                ax.add_geometries(country.geometry, ccrs.PlateCarree(),
-        #                                  color = '#405484',
-        #                                  label=country.attributes['ISO_A3_EH'])
-        #        plt.title('Countries that accounted for 95% of coal emissions in 2016')
+#         for country in countries:
+#             if country.attributes["ISO_A3_EH"] in df.index:
+#                 ax.add_geometries(
+#                     country.geometry,
+#                     ccrs.PlateCarree(),
+#                     color=cmap(norm(df.loc[country.attributes["ISO_A3_EH"], year])),
+#                     label=country.attributes["ISO_A3_EH"],
+#                     edgecolor="white",
+#                 )
+#         #            else:
+#         #                ax.add_geometries(country.geometry, ccrs.PlateCarree(),
+#         #                                  color = '#405484',
+#         #                                  label=country.attributes['ISO_A3_EH'])
+#         #        plt.title('Countries that accounted for 95% of coal emissions in 2016')
 
-        ax2 = fig.add_axes([0.10, 0.05, 0.85, 0.05])
-        #        norm = matplotlib.colors.Normalize(vmin=0,vmax=2)
-        cb1 = matplotlib.colorbar.ColorbarBase(
-            ax2, cmap=cmap, norm=norm, orientation="horizontal"
-        )
-        cb1.set_label(self.df.meta["unit"])
-        plt.title(self.df.meta["entity"])
-        plt.show()
+#         ax2 = fig.add_axes([0.10, 0.05, 0.85, 0.05])
+#         #        norm = matplotlib.colors.Normalize(vmin=0,vmax=2)
+#         cb1 = matplotlib.colorbar.ColorbarBase(
+#             ax2, cmap=cmap, norm=norm, orientation="horizontal"
+#         )
+#         cb1.set_label(self.df.meta["unit"])
+#         plt.title(self.df.meta["entity"])
+#         plt.show()
 
-    #        plt.colorbar()
+#     #        plt.colorbar()
 
-    def html_scatter(self, fileName=None, paletteName="Category20", returnHandle=False):
-        from bokeh.io import show
-        from bokeh.plotting import figure
-        from bokeh.resources import CDN
-        from bokeh.models import ColumnDataSource
-        from bokeh.embed import file_html
-        from bokeh.embed import components
-        from bokeh.palettes import all_palettes
-        from bokeh.models import Legend
+#     def html_scatter(self, fileName=None, paletteName="Category20", returnHandle=False):
+#         from bokeh.io import show
+#         from bokeh.plotting import figure
+#         from bokeh.resources import CDN
+#         from bokeh.models import ColumnDataSource
+#         from bokeh.embed import file_html
+#         from bokeh.embed import components
+#         from bokeh.palettes import all_palettes
+#         from bokeh.models import Legend
 
-        tools_to_show = "box_zoom,save,hover,reset"
-        plot = figure(
-            plot_height=600,
-            plot_width=900,
-            toolbar_location="above",
-            tools=tools_to_show,
-            # "easy" tooltips in Bokeh 0.13.0 or newer
-            tooltips=[("Name", "$name"), ("Aux", "@$name")],
-        )
-        # plot = figure()
+#         tools_to_show = "box_zoom,save,hover,reset"
+#         plot = figure(
+#             plot_height=600,
+#             plot_width=900,
+#             toolbar_location="above",
+#             tools=tools_to_show,
+#             # "easy" tooltips in Bokeh 0.13.0 or newer
+#             tooltips=[("Name", "$name"), ("Aux", "@$name")],
+#         )
+#         # plot = figure()
 
-        # source = ColumnDataSource(self)
-        palette = all_palettes[paletteName][20]
+#         # source = ColumnDataSource(self)
+#         palette = all_palettes[paletteName][20]
 
-        df = pd.DataFrame([], columns=["year"])
-        df["year"] = self.df.columns
+#         df = pd.DataFrame([], columns=["year"])
+#         df["year"] = self.df.columns
 
-        for spatID in self.df.index:
-            df.loc[:, spatID] = self.df.loc[spatID].values
-            df.loc[:, spatID + "_y"] = self.df.loc[spatID].values
+#         for spatID in self.df.index:
+#             df.loc[:, spatID] = self.df.loc[spatID].values
+#             df.loc[:, spatID + "_y"] = self.df.loc[spatID].values
 
-        source = ColumnDataSource(df)
-        legend_it = list()
-        import datatoolbox as dt
+#         source = ColumnDataSource(df)
+#         legend_it = list()
+#         import datatoolbox as dt
 
-        for spatID, color in zip(self.df.index, palette):
-            coName = dt.mapp.countries.codes.name.loc[spatID]
-            # plot.line(x=self.columns, y=self.loc[spatID], source=source, name=spatID)
-            c = plot.circle(
-                "year", spatID + "_y", source=source, name=spatID, color=color
-            )
-            legend_it.append((coName, [c]))
+#         for spatID, color in zip(self.df.index, palette):
+#             coName = dt.mapp.countries.codes.name.loc[spatID]
+#             # plot.line(x=self.columns, y=self.loc[spatID], source=source, name=spatID)
+#             c = plot.circle(
+#                 "year", spatID + "_y", source=source, name=spatID, color=color
+#             )
+#             legend_it.append((coName, [c]))
 
-        legend = Legend(items=legend_it, location=(0, 0))
-        legend.click_policy = "hide"
-        plot.add_layout(legend, "right")
-        # p.circle(x, y, size=10, color='red', legend='circle')
-        plot.legend.click_policy = "hide"
-        html = file_html(plot, CDN, "my plot")
+#         legend = Legend(items=legend_it, location=(0, 0))
+#         legend.click_policy = "hide"
+#         plot.add_layout(legend, "right")
+#         # p.circle(x, y, size=10, color='red', legend='circle')
+#         plot.legend.click_policy = "hide"
+#         html = file_html(plot, CDN, "my plot")
 
-        if returnHandle:
-            return plot
-        if fileName is None:
-            show(plot)
-        else:
-            with open(fileName, "w") as f:
-                f.write(html)
+#         if returnHandle:
+#             return plot
+#         if fileName is None:
+#             show(plot)
+#         else:
+#             with open(fileName, "w") as f:
+#                 f.write(html)
 
 
 def _try_number_format(x):
@@ -2509,7 +2558,6 @@ def read_compact_excel(file_name, sheet_name=None):
         DESCRIPTION.
 
     """
-    # %%
     if sheet_name is None:
         xlFile = pd.ExcelFile(file_name)
         sheet_names = xlFile.sheet_names
@@ -2537,7 +2585,7 @@ def read_compact_excel(file_name, sheet_name=None):
             lDf.columns = fileContent.loc[columnIdx, :]
             # lDf.index = fileContent.loc[columnIdx+1:, 0]
 
-            if "ID" in metaDict["meta_columns"]:
+            if "ID" not in metaDict["meta_columns"]:
                 lDf.loc[:, "ID"] = fileContent.loc[columnIdx:, 0]
 
             try:
@@ -2560,7 +2608,10 @@ def read_compact_excel(file_name, sheet_name=None):
                 region = line.loc["region"]
 
                 if "ID" in line.index:
+                    print(line)
                     ID = line.loc["ID"]
+                    if config.DEBUG:
+                        print(f"found ID: {ID}")
                 else:
                     try:
                         meta = core._update_meta(meta)
@@ -2582,9 +2633,11 @@ def read_compact_excel(file_name, sheet_name=None):
                     print(
                         f'numerical columns: {list(lDf.columns.difference(meta_columns + ["region"]))}'
                     )
-                numerical_columns = list(
-                    lDf.columns.difference(meta_columns + ["region"]).astype(int)
-                )
+                numerical_columns = [
+                    x
+                    for x in lDf.columns.difference(meta_columns + ["region"])
+                    if str(x).isnumeric()
+                ]
 
                 if ID not in out.keys():
                     table = Datatable(
@@ -2597,6 +2650,8 @@ def read_compact_excel(file_name, sheet_name=None):
                     out[ID] = table
 
                 else:
+                    if config.DEBUG:
+                        print(f"adding data to table {ID}")
                     line.loc[numerical_columns].astype(float)
                     factor = core.conversionFactor(meta["unit"], out[ID].meta["unit"])
                     out[ID].loc[region, numerical_columns] = (
@@ -2607,7 +2662,6 @@ def read_compact_excel(file_name, sheet_name=None):
     return out
 
 
-# %%
 class MetaData(dict):
     def __init__(self):
         super(MetaData, self).__init__()
@@ -2633,53 +2687,6 @@ class MetaData(dict):
                 [self[key] for key in ["institution", "year"] if key in self.keys()]
             ),
         )
-
-
-# %% Test
-def _add_required_meta(data, meta, stacked_dims):
-    for key in stacked_dims.keys():
-        dims_to_add = list()
-        for dim in stacked_dims[key]:
-            if dim in data.index.names:
-                continue
-            else:
-                if dim in meta.columns:
-                    dims_to_add.append(dim)
-        data = data.join(meta.loc[:, dims_to_add])
-        idx_names = set(data.index.names).union(dims_to_add)
-        print(dims_to_add)
-        print(idx_names)
-        data = data.reset_index().set_index(list(idx_names))
-        return data
-
-
-def _add_meta(data, meta, stacked_dims):
-    data = data.join(meta)
-
-    stacked_dims.update({"meta": list(meta.columns)})
-    idx_names = set(data.index.names).union(list(meta.columns))
-    data = data.reset_index().set_index(list(idx_names))
-    return data, stacked_dims
-
-
-def _pack_dimensions(index, **stacked_dims):
-    packed_labels = {}
-    packed_values = {}
-    drop_levels = []
-
-    for dim, levels in stacked_dims.items():
-        labels = pd.MultiIndex.from_arrays([index.get_level_values(x) for x in levels])
-        packed_labels[dim] = labels_u = labels.unique()
-        packed_values[dim] = pd.Index(labels_u.get_indexer(labels), name=dim)
-        drop_levels.extend(levels)
-
-    return (
-        pd.MultiIndex.from_arrays(
-            [index.get_level_values(x) for x in index.names.difference(drop_levels)]
-            + list(packed_values.values())
-        ),
-        packed_labels,
-    )
 
 
 # def _pack_dimensions(index,
@@ -2713,11 +2720,3 @@ def _pack_dimensions(index, **stacked_dims):
 #         ),
 #         packed_labels
 #     )
-
-
-if __name__ == "__main__":
-    meta = MetaData()
-    meta["entity"] = "Emissions|CO2"
-    meta["institution"] = "WDI"
-    meta["year"] = "2020"
-    # print(meta)

@@ -31,7 +31,9 @@ Old file name: "HDR21-22_Composite_indices_complete_time_series.csv"
 
 
 ## Excercises: Data Read-in
+
 Steps:
+
 - Download meta data
 - Find mapping for column names to extract the indices for the individual 
 datatables
@@ -104,6 +106,7 @@ index_to_read = data.index.unique('iso3').intersection(dt.mapping.getValidSpatia
 # extract individual entities
 
 tables_to_commit = list()
+
 # loop over individual entitiess
 for code, code_name in entity_mapping.items():
 
@@ -117,6 +120,7 @@ for code, code_name in entity_mapping.items():
     df.columns = [int(x.split('_')[1]) for x in df.columns]
     
     # prepare index
+
     df = df.idx.project('iso3')
     
     meta ={'entity' : code_name,
@@ -124,7 +128,9 @@ for code, code_name in entity_mapping.items():
            'source' : source,
            'unit' : unit_mapping[code]} 
     
+
     #create and add table
+
     table = dt.Datatable(df, meta = meta)
     
     tables_to_commit.append(table)       
@@ -146,3 +152,4 @@ sourceMeta = {
 dt.commitTables(tables_to_commit, sourceMetaDict = sourceMeta, message='HDI_2024 data')
     
 ```
+

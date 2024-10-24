@@ -75,14 +75,8 @@ def change_font_size(table, size):
                     font.size = Pt(size)
 
 
-def open_word_file(file_name):
-    import datatoolbox as dt
-
-    dt.util.open_file(file_name)
-
-
 class Document:
-    def __init__(self, file_name, numbering_figures=False):
+    def __init__(self, file_name=None, numbering_figures=False):
         self.file_name = file_name
         self.doc = docx.Document()
 
@@ -169,7 +163,7 @@ class Document:
         if highlight_color:
             run.font.highlight_color = WD_COLOR_INDEX.YELLOW
 
-        return run
+        return para
 
     def add_paragraph(self, scentences=None, alignment="left"):
         """
@@ -283,52 +277,17 @@ class Document:
             for idx in index_to_highlight:
                 para.runs[idx].font.highlight_color = color
 
-    def set_cell_background(table, row, col, color):
-        if color.startswith("#"):
-            color = color[1:]
-        shading_elm_1 = parse_xml(
-            r'<w:shd {} w:fill="{}"/>'.format(nsdecls("w"), color)
-        )
-        table.rows[row].cells[col]._tc.get_or_add_tcPr().append(shading_elm_1)
-
-        return table
-
     def save(self, file_name=None):
         if file_name is None:
             file_name = self.file_name
+        else:
+            self.file_name = file_name
         self.doc.save(file_name)
 
     def open_word(self):
+        if self.file_name is None:
+            self.file_name = "no_name.docx"
         self.doc.save(self.file_name)
         import datatoolbox as dt
 
         dt.util.open_file(self.file_name)
-
-
-# %% Test
-if __name__ == "__main__":
-    data = pd.DataFrame(
-        index=[2018, 2017], columns=["Coal", "Oil", "Gas", "Nuclear", "Renewables"]
-    )
-    data.loc[2018, :] = [88.9, 0.1, 0, 4.5, 6.6]
-    data.loc[2017, :] = [89.9, 0.1, 0, 3.5, 6.6]
-    # data.loc[2016,: ] = [85.9,0.1, 0, 3.5, 9.6]
-
-    doc = create_document()
-
-    add_heading(doc, "Test chapter", level=1)
-    add_paragraph(
-        doc,
-        "This document is generated automatically by datatoolbox using the python package docx.",
-    )
-    table = add_table(data, "Power generation shares", doc)
-
-    fig = plt.figure()
-    plt.clf()
-    plt.bar(list(range(len(data.columns))), data.loc[2018, :])
-    plt.xticks(list(range(len(data.columns))), data.columns)
-
-    add_figure(doc, fig, relative_width=0.7, crop=True)
-    doc.save("test.docx")
-
-    open_word_file("test.docx")

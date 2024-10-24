@@ -62,10 +62,10 @@ def compare_source_inventory_to_main(sourceID):
     missing_tables_in_source = main_tables.difference(source_inventory.index)
     missing_tables_in_main = source_inventory.index.difference(main_tables)
     if len(missing_tables_in_source) > 0:
-        print(f"{len(missing_tables_in_source)} are missing in source inventory")
+        print(f"{len(missing_tables_in_source)} table are missing in source inventory")
 
     if len(missing_tables_in_main) > 0:
-        print(f"{len(missing_tables_in_main)} are missing in main inventory")
+        print(f"{len(missing_tables_in_main)} table are missing in main inventory")
 
     if (len(missing_tables_in_main) == 0) and (len(missing_tables_in_source) == 0):
         print("Both inventories are equivalent")
@@ -73,7 +73,44 @@ def compare_source_inventory_to_main(sourceID):
     return missing_tables_in_source, missing_tables_in_main
 
 
-def fix_uncommited_changes_in_source(sourceID):
+def fix_brocken_DB(sourceID, how=None):
+    """
+    Fix inconsistent source if the datatoolbox sources csv does indicated a different
+    git hash than the actual source after e.g. an manual commit.
+
+    Parameters
+    ----------
+    sourceID : str
+        Source to be fixed after a manual chagne
+    fix_what : str
+        What to fix - options are currently only "sources.csv".
+
+    Returns
+    -------
+    None.
+
+    """
+
+    if how == "commmit_source_changes":
+        _fix_commit_uncommited_changes_in_source(sourceID)
+
+    elif how == "reset_source_revision":
+        _fix_restore_source_revision_from_main(sourceID)
+
+    elif how == "fix_sources_inventory":
+        _fix_sources_and_main_inventory(sourceID)
+
+    else:
+        raise (
+            Warning("""Nothing done. Use one of the options how=
+                      - "commmit_source_changes" 
+                      - "reset_source_revision"
+                      - "fix_sources_inventory"
+                      """)
+        )
+
+
+def _fix_commit_uncommited_changes_in_source(sourceID):
     """
     Fix source when uncommited changes prevend the normal use of datatoolbox database.
     All uncommited local changes will be removed using "git reset --hard"
@@ -92,69 +129,47 @@ def fix_uncommited_changes_in_source(sourceID):
 
     git_manager = dt.database.GitRepository_Manager(config, debugmode=True)
     repo = git_manager.get_source_repo_failsave(sourceID)
-    repo.git.reset("--hard", "origin/master")
+    repo.git.reset("--hard", repo.active_branch.name)
     print("All done")
 
 
-def fix_inconsistent_source(sourceID, fix_what, source_hash=None):
-    """
-    Fix inconsistent source if the datatoolbox sources csv does indicated a different
-    git hash than the actual source after e.g. an manual commit.
-
-    Parameters
-    ----------
-    sourceID : str
-        Source to be fixed after a manual chagne
-    fix_what : str
-        What to fix - options are currently only "sources.csv".
-
-    Returns
-    -------
-    None.
-
-    """
-
-    from . import config
-
+def _fix_sources_and_main_inventory(sourceID):
     git_manager = dt.database.GitRepository_Manager(config, debugmode=True)
-    if fix_what == "sources":
-        main = git_manager.repositories["main"] = git.Repo(
-            git_manager.PATH_TO_DATASHELF
-        )
+    # if fix_what == "sources":
+    #     main = git_manager.repositories["main"] = git.Repo(
+    #         git_manager.PATH_TO_DATASHELF
+    #     )
 
-        source = git.Repo(
-            os.path.join(git_manager.PATH_TO_DATASHELF, "database", sourceID)
-        )
+    #     source = git.Repo(
+    #         os.path.join(git_manager.PATH_TO_DATASHELF, "database", sourceID)
+    #     )
 
-        source_hash = source.head.object.hexsha
+    #     source_hash = source.head.object.hexsha
 
-    elif fix_what == "source_revision":
-        main = git_manager.repositories["main"] = git.Repo(
-            git_manager.PATH_TO_DATASHELF
-        )
+    main = git_manager.repositories["main"] = git.Repo(git_manager.PATH_TO_DATASHELF)
 
-        source_repo = git.Repo(
-            os.path.join(git_manager.PATH_TO_DATASHELF, "database", sourceID)
-        )
-        source_repo.git.execute(["git", "reset", "--hard", source_hash])
-        source_hash = source_repo.head.object.hexsha
+    source_repo = git.Repo(
+        os.path.join(git_manager.PATH_TO_DATASHELF, "database", sourceID)
+    )
 
-        inventory_csv_path = os.path.join(
-            git_manager.PATH_TO_DATASHELF, "inventory.csv"
-        )
-        inventory = pd.read_csv(inventory_csv_path, index_col=0)
+    if source_repo.is_dirty():
+        source_repo.git.execute(["git", "reset", "--hard"])
+    source_hash = source_repo.head.object.hexsha
 
-        ix_to_remove = inventory.index[inventory.source == sourceID]
-        inventory = inventory.drop(ix_to_remove)
+    inventory_csv_path = os.path.join(git_manager.PATH_TO_DATASHELF, "inventory.csv")
+    inventory = pd.read_csv(inventory_csv_path, index_col=0)
 
-        source_inventory_path = os.path.join(
-            git_manager.PATH_TO_DATASHELF, "database", sourceID, "source_inventory.csv"
-        )
-        source_inventory = pd.read_csv(source_inventory_path, index_col=0)
+    ix_to_remove = inventory.index[inventory.source == sourceID]
+    inventory = inventory.drop(ix_to_remove)
 
-        inventory = pd.concat([inventory, source_inventory])
-        inventory.to_csv(inventory_csv_path)
-        main.index.add(inventory_csv_path)
+    source_inventory_path = os.path.join(
+        git_manager.PATH_TO_DATASHELF, "database", sourceID, "source_inventory.csv"
+    )
+    source_inventory = pd.read_csv(source_inventory_path, index_col=0)
+
+    inventory = pd.concat([inventory, source_inventory])
+    inventory.to_csv(inventory_csv_path)
+    main.index.add(inventory_csv_path)
 
     sources_csv_path = os.path.join(git_manager.PATH_TO_DATASHELF, "sources.csv")
 
@@ -168,6 +183,40 @@ def fix_inconsistent_source(sourceID, fix_what, source_hash=None):
 
     main.index.add(sources_csv_path)
     main.index.commit(f"Fixed source {sourceID}" + " by " + config.CRUNCHER)
+    dt.core.DB.sources = sources_df
+    dt.core.DB.gitManager.sources = sources_df
+
+
+# helper funtions
+def _fix_restore_source_revision_from_main(sourceID):
+    """
+    Restores the data respository based on the last working git hash in the inventory file.
+    After a successfulr restorations, datatoolbox need to be imported from scratch. For notebooks
+    the restart of the kernal might be required.
+
+    Parameters
+    ----------
+    repoName : str
+        Source ID.
+
+    Returns
+    -------
+    None.
+
+    """
+
+    sources = pd.read_csv(config.SOURCE_FILE, index_col="SOURCE_ID")
+    if sourceID in sources.index:
+        git_hash = sources.git_commit_hash.loc[sourceID]
+        repoPath = os.path.join(config.PATH_TO_DATASHELF, "database", sourceID)
+        git_repo = git.Repo(repoPath)
+        git_repo.git.execute(["git", "reset", "--hard", git_hash])
+
+        print(
+            f"Successfully  reset source {sourceID} to hash {git_hash} according to main sources file."
+        )
+    else:
+        raise (Exception(f"Source {sourceID} not found in sources"))
 
 
 def get_source_log(sourceID="main", n=5):
@@ -195,8 +244,9 @@ def get_source_log(sourceID="main", n=5):
             os.path.join(git_manager.PATH_TO_DATASHELF, "database", sourceID)
         )
     # repo = git.Repo("/home/user/.emacs.d")
-    commits = list(repo.iter_commits("master", max_count=n))
-    print(f"============= Log of {sourceID} =============")
+    active_branch = repo.active_branch.name
+    commits = list(repo.iter_commits(active_branch, max_count=n))
+    print(f"============= Log of {sourceID} branch=============")
     for i in range(n):
         comm = commits[i]
         print(
@@ -400,7 +450,6 @@ def _re_link_functions(dt):
 
     dt.updateTable = dt.core.DB.updateTable
     dt.updateTables = dt.core.DB.updateTables
-    dt.updateTablesAvailable = dt.core.DB.updateTablesAvailable
 
     dt.removeTable = dt.core.DB.removeTable
     dt.removeTables = dt.core.DB.removeTables
@@ -416,8 +465,6 @@ def _re_link_functions(dt):
     dt.isAvailable = dt.core.DB._tableExists
     dt.validate_ID = dt.core.DB.validate_ID
     dt.sourceInfo = dt.core.DB.sourceInfo
-
-    dt.updateExcelInput = dt.core.DB.updateExcelInput
 
 
 def open_config_file():
@@ -484,7 +531,7 @@ def switch_database_to_testing(force_new_DB=False):
     )
     #
     if os.path.exists(os.path.join(sandboxPath, "sources.csv")):
-        shutil.rmtree(sandboxPath)
+        shutil.rmtree(sandboxPath, ignore_errors=True)
 
     create_empty_datashelf(sandboxPath, force_new_DB)
     config.PATH_TO_DATASHELF = sandboxPath
@@ -493,42 +540,3 @@ def switch_database_to_testing(force_new_DB=False):
 
     _re_link_functions(dt)
     _create_test_tables()
-
-
-def naming_convention_test():
-    # %%
-    from naming_convention import entities
-
-    variable_list = dt.findp().loc[:, ["variable", "entity"]]
-    entities_to_test = tuple(entities)
-
-    inconsistent_ids = list()
-    nan_ids = list()
-    for idx, (variable, entity) in variable_list.iterrows():
-        if pd.isnull(entity):
-            nan_ids.append(idx)
-        else:
-            if not idx.startswith(entities_to_test):
-                inconsistent_ids.append(idx)
-
-    # %%
-    # finding entity
-    tableList = list()
-    for idx in nan_ids:
-        variable, entity = variable_list.loc[idx, :]
-        if idx.startswith(entities_to_test):
-            candiates = list()
-
-            for entity in entities_to_test:
-                if idx.startswith(entity):
-                    candiates.append(entity)
-
-                sort_candiates = sorted(candiates, key=len)
-
-            entity = sort_candiates[-1]
-            category = variable.lstrip(entity).lstrip("|")
-            table = dt.getTable(idx)
-            table.meta["category"] = category
-            table.meta["entity"] = entity
-            tableList.append(table)
-    dt.updateTables([x.ID for x in tableList], tableList, "added entity")
