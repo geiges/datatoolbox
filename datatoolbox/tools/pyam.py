@@ -9,7 +9,7 @@ Created on Fri Nov 12 09:14:25 2021
 # import pyam
 import pandas as pd
 import xarray as xr
-from datatoolbox import util
+from datatoolbox import util, data_structures
 import tqdm
 
 
@@ -64,35 +64,37 @@ def read_partial(filename, **filters):
     return idf
 
 
-def _pack_dimensions(index, meta=None, **stacked_dims):
-    packed_labels = {}
-    packed_values = {}
-    drop_levels = []
+from datatoolbox.data_structures import _pack_dimensions
+# from data_structures
+# def _pack_dimensions(index, meta=None, **stacked_dims):
+#     packed_labels = {}
+#     packed_values = {}
+#     drop_levels = []
 
-    for dim, levels in stacked_dims.items():
-        labels = pd.MultiIndex.from_arrays([index.get_level_values(x) for x in levels])
-        packed_labels[dim] = labels_u = labels.unique()
-        packed_values[dim] = pd.Index(labels_u.get_indexer(labels), name=dim)
-        drop_levels.extend(levels)
+#     for dim, levels in stacked_dims.items():
+#         labels = pd.MultiIndex.from_arrays([index.get_level_values(x) for x in levels])
+#         packed_labels[dim] = labels_u = labels.unique()
+#         packed_values[dim] = pd.Index(labels_u.get_indexer(labels), name=dim)
+#         drop_levels.extend(levels)
 
-    # meta
-    if meta is not None:
-        labels = pd.MultiIndex.from_arrays(
-            [index.get_level_values(x) for x in meta.index.names]
-        )
-        labels_u = labels.unique()
-        packed_values["meta"] = pd.Index(labels_u.get_indexer(labels), name="meta")
-        packed_labels["meta"] = pd.MultiIndex.from_arrays(
-            meta.loc[labels_u, :].values.T, names=meta.columns
-        )
+#     # meta
+#     if meta is not None:
+#         labels = pd.MultiIndex.from_arrays(
+#             [index.get_level_values(x) for x in meta.index.names]
+#         )
+#         labels_u = labels.unique()
+#         packed_values["meta"] = pd.Index(labels_u.get_indexer(labels), name="meta")
+#         packed_labels["meta"] = pd.MultiIndex.from_arrays(
+#             meta.loc[labels_u, :].values.T, names=meta.columns
+#         )
 
-    return (
-        pd.MultiIndex.from_arrays(
-            [index.get_level_values(x) for x in index.names.difference(drop_levels)]
-            + list(packed_values.values())
-        ),
-        packed_labels,
-    )
+#     return (
+#         pd.MultiIndex.from_arrays(
+#             [index.get_level_values(x) for x in index.names.difference(drop_levels)]
+#             + list(packed_values.values())
+#         ),
+#         packed_labels,
+#     )
 
 
 def get_pathway_from_multiindex(index):

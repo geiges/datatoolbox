@@ -1009,7 +1009,9 @@ class Datatable(pd.DataFrame):
         """
 
         # assert monotonic incease of decrease
-        assert self.columns.is_monotonic
+        assert (
+            self.columns.is_monotonic_increasing or self.columns.is_monotonic_decreasing
+        )
 
         # initial value of last year (set to first year)
         last_year = self.columns[0]
@@ -1279,24 +1281,6 @@ class Datatable(pd.DataFrame):
             self = self.loc[:, list(range(self.columns.min(), self.columns.max() + 1))]
 
         return interpolate(self, method)
-
-    def filter(self, spaceIDs):
-        """
-        Filter dataframe based on a list of spatial IDs.
-
-        Parameters
-        ----------
-        spaceIDs : iterable of str
-            DESCRIPTION.
-
-        Returns
-        -------
-        datatable
-            DESCRIPTION.
-
-        """
-        mask = self.index.isin(spaceIDs)
-        return self.iloc[mask, :]
 
     def yearlyChange(self, forward=True):
         """

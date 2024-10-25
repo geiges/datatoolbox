@@ -230,6 +230,7 @@ def _key_set_to_xdataset(
     return ds
 
 
+# from datatoolbox.data_structures import _pack_dimensions
 def _pack_dimensions(index, **stacked_dims):
     packed_labels = {}
     packed_values = {}

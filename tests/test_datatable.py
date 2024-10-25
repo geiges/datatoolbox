@@ -13,6 +13,10 @@ import pandas as pd
 from util_for_testing import df1
 
 
+def test_reduction():
+    df1.reduce()
+
+
 def test_info():
     df1.info() == "4x4 Datatable with 10 entries, index from ARG to GBR and time from 2010 to 2010"
 
@@ -271,20 +275,25 @@ def test_loss_less_csv_write_read():
 
     assert assert_frame_equal(df, obs) is None
 
-    def test_loss_less_interpolate_reduce():
-        from util import df, df2
 
-        df = df.loc[:, df.columns.sort_values()]
-        df_int = df.interpolate()
-        df_obs = df_int.reduce()
+def test_loss_less_interpolate_reduce():
+    from util_for_testing import df1, df2
 
-        assert assert_frame_equal(df, df_obs) is None
+    df1 = df1.loc[:, df1.columns.sort_values()]
+    df_int = df1.interpolate()
+    df_obs = df_int.reduce()
 
-        df2 = df2.loc[:, df2.columns.sort_values()]
-        df_int = df2.interpolate()
-        df_obs = df_int.reduce()
+    assert assert_frame_equal(df1, df_obs) is None
 
-        assert assert_frame_equal(df2, df_obs) is None
+    df2 = df2.loc[:, df2.columns.sort_values()]
+    df_int = df2.interpolate()
+    df_obs = df_int.reduce()
+
+    assert assert_frame_equal(df2, df_obs) is None
+
+    ext_df = df2.interpolate(add_missing_years=True)
+
+    assert ext_df.shape == (4, 8)
 
 
 def test_blow_index():

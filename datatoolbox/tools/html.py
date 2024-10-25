@@ -5,10 +5,11 @@ Created on Tue Dec 22 09:54:20 2020
 
 @author: ageiges
 """
-#%% Import
+
+# %% Import
 import pandas as pd
 
-#%%Defintions
+# %%Defintions
 _dataFrameStyle = """
 <style>
     tr:nth-child(even) {color: blue; }
@@ -25,7 +26,8 @@ _dataFrameStyle = """
 """
 # nice green #d2f4e5
 
-#%% Functions
+
+# %% Functions
 def _HTML_with_style(df, style=None, random_id=None):
     """
     Generates HTML code based on a dataframe using a given styple format
@@ -38,29 +40,27 @@ def _HTML_with_style(df, style=None, random_id=None):
     df_html = df.to_html(escape=False)
 
     if random_id is None:
-        random_id = 'id%d' % np.random.choice(np.arange(1000000))
+        random_id = "id%d" % np.random.choice(np.arange(1000000))
 
     if style is None:
         style = """
         <style>
             table#{random_id} {{color: blue}}
         </style>
-        """.format(
-            random_id=random_id
-        )
+        """.format(random_id=random_id)
     else:
         new_style = []
-        s = re.sub(r'</?style>', '', style).strip()
-        for line in s.split('\n'):
+        s = re.sub(r"</?style>", "", style).strip()
+        for line in s.split("\n"):
             line = line.strip()
-            if not re.match(r'^table', line):
-                line = re.sub(r'^', 'table ', line)
+            if not re.match(r"^table", line):
+                line = re.sub(r"^", "table ", line)
             new_style.append(line)
-        new_style = ['<style>'] + new_style + ['</style>']
+        new_style = ["<style>"] + new_style + ["</style>"]
 
-        style = re.sub(r'table(#\S+)?', 'table#%s' % random_id, '\n'.join(new_style))
+        style = re.sub(r"table(#\S+)?", "table#%s" % random_id, "\n".join(new_style))
 
-    df_html = re.sub(r'<table', r'<table id=%s ' % random_id, df_html)
+    df_html = re.sub(r"<table", r"<table id=%s " % random_id, df_html)
 
     #    html_string = '''
     #        <html>
@@ -83,19 +83,21 @@ def generate_html(dataframe, style=None):
 
     if style is None:
         style = _dataFrameStyle
-    pd.set_option('colheader_justify', 'center')  # FOR TABLE <th>
+    pd.set_option("colheader_justify", "center")  # FOR TABLE <th>
 
-    html = _HTML_with_style(dataframe, '<style>table {}</style>'.format(style))
+    html = _HTML_with_style(dataframe, "<style>table {}</style>".format(style))
 
-    return html.data.replace('NaN', '')
+    return html.data.replace("NaN", "")
 
 
-def export_to_html(dataframe, fileName=None, heading=''):
-    pd.set_option('colheader_justify', 'center')  # FOR TABLE <th>
+def export_to_html(dataframe, fileName=None, heading=""):
+    pd.set_option("colheader_justify", "center")  # FOR TABLE <th>
 
-    html = _HTML_with_style(dataframe, '<style>table {}</style>'.format(DataFrameStyle))
+    html = _HTML_with_style(
+        dataframe, "<style>table {}</style>".format(_dataFrameStyle)
+    )
 
-    html_string = '''
+    html_string = """
             <html>
               <head><title>HTML Pandas Dataframe with CSS</title></head>
               <link rel="stylesheet" type="text/css" href="df_style.css"/>
@@ -104,17 +106,17 @@ def export_to_html(dataframe, fileName=None, heading=''):
                 {table}
               </body>
             </html>
-            '''
+            """
     df_html = html_string.format(table=html.data, heading=heading)
 
     if fileName:
-        with open(fileName, 'w') as f:
+        with open(fileName, "w") as f:
             f.write(df_html)
 
     return df_html
 
 
-#%% Classes
+# %% Classes
 class HTML_BLOCK_FILE:
     MAIN_STYLE_HEADER = """
                 <style type="text/css">
@@ -151,7 +153,6 @@ class HTML_BLOCK_FILE:
     MAIN_STYLE_FOODER = """ </div>"""
 
     def __init__(self, fileName, title):
-
         self.fileName = fileName
         self.headerBlocks = list()
         self.bodyBlocks = list()
@@ -165,7 +166,7 @@ class HTML_BLOCK_FILE:
     def _writeFile(self):
         buffer = self._createBuffer()
         buffer = self._doReplacement(buffer)
-        with open(self.fileName, 'w') as f:
+        with open(self.fileName, "w") as f:
             f.write(buffer)
 
     def write(self):
@@ -180,7 +181,7 @@ class HTML_BLOCK_FILE:
     def addToFooder(self, htmlCode):
         self.fooderBlocks.append(htmlCode)
 
-    def appendHeading(self, heading, tierStr='h1'):
+    def appendHeading(self, heading, tierStr="h1"):
         self.bodyBlocks.append(
             """<{tier}>{heading}</{tier}>""".format(heading=heading, tier=tierStr)
         )
@@ -194,13 +195,11 @@ class HTML_BLOCK_FILE:
         return buffer
 
     def _createBuffer(self):
-        #%% header
+        # header
         buffer = """<html>
                 <head><title>{title}</title></head>
                 <link rel="stylesheet" type="text/css" href="df_style.css"/>
-                """.format(
-            title=self.title
-        )
+                """.format(title=self.title)
 
         for block in self.headerBlocks:
             buffer += block
@@ -222,7 +221,6 @@ class HTML_BLOCK_FILE:
 
 class HTML_File:
     def __init__(self, fileName):
-
         self.fileName = fileName
         self.buffer = """"""
 
@@ -283,10 +281,10 @@ class HTML_File:
         )
 
     def _writeFile(self):
-        with open(self.fileName, 'w') as f:
+        with open(self.fileName, "w") as f:
             f.write(self.buffer)
 
-    def appendHeading(self, heading, tierStr='h1'):
+    def appendHeading(self, heading, tierStr="h1"):
         self.buffer += """<{tier}>{heading}</{tier}>""".format(
             heading=heading, tier=tierStr
         )
@@ -300,7 +298,6 @@ class HTML_File:
     def close(self):
         self._appendFooder()
         self._writeFile()
-        
 
 
 def export_to_pdf(dataframe, fileName):
@@ -308,5 +305,3 @@ def export_to_pdf(dataframe, fileName):
     import pdfkit
 
     pdfkit.from_string(html, fileName)
-
-

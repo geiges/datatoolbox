@@ -86,7 +86,7 @@ df3 = df = dt.Datatable(
 df3.loc["ARG", 2014] = 5
 
 
-df_empty = df = dt.Datatable(
+df_empty = dt.Datatable(
     None,
     meta={
         "entity": "Emissions|CO2|Industry",
