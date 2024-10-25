@@ -2096,11 +2096,11 @@ class DataSet(xr.Dataset):
         cls, data, meta=None, stacked_dims={"pathway": ("model", "scenario")}
     ):
         to_merge = list()
-        for (variable, unit), df_ in data.groupby(["variable", "unit"]):
+        for (variable, unit), df_raw in data.groupby(["variable", "unit"]):
             # print(df_)
 
-            index = df_.index
-            df_ = df_.reset_index(["variable", "unit"], drop=True)
+            index = df_raw.index
+            df_ = df_raw.reset_index(["variable", "unit"], drop=True)
             index, dims = _pack_dimensions(df_.index, **stacked_dims)
             da = (
                 xr.DataArray(df_.set_axis(index).rename_axis(columns="year"))
@@ -2108,8 +2108,18 @@ class DataSet(xr.Dataset):
                 .pint.quantify(unit)
                 .assign_coords(dims)
             )
+
             to_merge.append(xr.Dataset({variable: da}))
+
+            # future fix ?
+            # see https://github.com/pydata/xarray/issues/4791
+            # index, dims = _pack_dimensions(df_.index, **stacked_dims)
+            # mindex_coords = xr.Coordinates.from_pandas_multiindex(index, 'dim_0')
+            # ds2 = xr.DataArray(df_raw.reset_index(drop=True))
+            # ds2 = ds2.assign_coords(mindex_coords)
+
         self = xr.merge(to_merge)
+
         return self
 
     @classmethod
@@ -2662,61 +2672,28 @@ def read_compact_excel(file_name, sheet_name=None):
     return out
 
 
-class MetaData(dict):
-    def __init__(self):
-        super(MetaData, self).__init__()
-        self.update({x: "" for x in config.REQUIRED_META_FIELDS})
+# class MetaData(dict):
+#     def __init__(self):
+#         super(MetaData, self).__init__()
+#         self.update({x: "" for x in config.REQUIRED_META_FIELDS})
 
-    def __setitem__(self, key, value):
-        super(MetaData, self).__setitem__(key, value)
-        super(MetaData, self).__setitem__(
-            "variable",
-            "|".join(
-                [self[key] for key in ["entity", "category"] if key in self.keys()]
-            ),
-        )
-        super(MetaData, self).__setitem__(
-            "pathway",
-            "|".join(
-                [self[key] for key in ["scenario", "model"] if key in self.keys()]
-            ),
-        )
-        super(MetaData, self).__setitem__(
-            "source",
-            "_".join(
-                [self[key] for key in ["institution", "year"] if key in self.keys()]
-            ),
-        )
-
-
-# def _pack_dimensions(index,
-#                      meta = None,
-#                      **stacked_dims):
-#     packed_labels = {}
-#     packed_values = {}
-#     drop_levels = []
-
-#     for dim, levels in stacked_dims.items():
-#         labels = pd.MultiIndex.from_arrays([index.get_level_values(l) for l in levels])
-#         packed_labels[dim] = labels_u = labels.unique()
-#         packed_values[dim] = pd.Index(labels_u.get_indexer(labels), name=dim)
-#         drop_levels.extend(levels)
-
-#     #meta
-#     if meta is not None:
-#         for st_dim in stacked_dims.keys():
-#             if st_dim in meta.columns:
-#                 meta = meta.copy().drop(st_dim,axis= 1)
-#         labels = pd.MultiIndex.from_arrays([index.get_level_values(l) for l in meta.index.names])
-#         labels_u = labels.unique()
-#         packed_values['meta'] = pd.Index(labels_u.get_indexer(labels), name='meta')
-#         packed_labels['meta'] = pd.MultiIndex.from_arrays(meta.loc[labels_u,:].values.T, names = meta.columns)
-
-
-#     return (
-#         pd.MultiIndex.from_arrays(
-#             [index.get_level_values(l) for l in index.names.difference(drop_levels)] +
-#             list(packed_values.values())
-#         ),
-#         packed_labels
-#     )
+#     def __setitem__(self, key, value):
+#         super(MetaData, self).__setitem__(key, value)
+#         super(MetaData, self).__setitem__(
+#             "variable",
+#             "|".join(
+#                 [self[key] for key in ["entity", "category"] if key in self.keys()]
+#             ),
+#         )
+#         super(MetaData, self).__setitem__(
+#             "pathway",
+#             "|".join(
+#                 [self[key] for key in ["scenario", "model"] if key in self.keys()]
+#             ),
+#         )
+#         super(MetaData, self).__setitem__(
+#             "source",
+#             "_".join(
+#                 [self[key] for key in ["institution", "year"] if key in self.keys()]
+#             ),
+#         )

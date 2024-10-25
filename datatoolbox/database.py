@@ -429,7 +429,7 @@ class Database:
             inv = self.sources.sort_index().copy()
 
             n_tables = [len(self.findp(source=x).index) for x in inv.index]
-            inv.loc[:, "size"] = n_tables
+            inv.loc[:, "n_tables"] = n_tables
             return inv
         else:
             return self.sources.sort_index()
@@ -640,16 +640,16 @@ class Database:
         tables : TableSet
         """
 
-        if config.logTables:
-            IDs = list()
+        # if config.logTables:
+        # IDs = list()
         res = TableSet()
         for ID in tqdm.tqdm(iterIDs, disable=disable_progress):
             table = self.getTable(ID, native_regions)
-            if config.logTables:
-                IDs.append(ID)
+            # if config.logTables:
+            # IDs.append(ID)
             res.add(table)
-        if config.logTables:
-            core.LOG["tableIDs"].extend(IDs)
+        # if config.logTables:
+        # core.LOG["tableIDs"].extend(IDs)
         return res
 
     def getTablesAvailable(self):
@@ -696,6 +696,9 @@ class Database:
         outList = copy.copy(core.LOG["tableIDs"])
         # core.LOG.TableList = list()
         return outList
+
+    def get_logged_tables(self):
+        return copy.copy(core.LOG["tableIDs"])
 
     def clearLogTables(self):
         """
@@ -839,9 +842,10 @@ class Database:
                     self._addTable(dataTable)
                     self.add_to_inventory(dataTable)
                 elif overwrite:
+                    print("Warning: Overwriting table {dataTable.ID}")
                     self._addTable(dataTable)
                 elif append_data:
-                    # append data to table
+                    print("Warning: Merging new  data to table {dataTable.ID}")
                     oldTable = self.getTable(dataTable.ID, native_regions=True)
                     mergedTable = oldTable.combine_first(dataTable)
                     mergedTable = Datatable(mergedTable, meta=dataTable.meta)
@@ -1732,7 +1736,7 @@ class GitRepository_Manager:
             # hash = repo.commit().hexsha
             tag = "master"
         elif tag in repo.tags:
-            hash = repo.tags["v3.0"].commit.hexsha
+            hash = repo.tags[tag].commit.hexsha
         else:
             raise (Exception(f"Tag {tag} does not exist"))
 

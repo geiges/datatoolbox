@@ -14,6 +14,28 @@ from util_for_testing import df, df2, sourceMeta
 dt.admin.switch_database_to_testing()
 
 
+def test_dataset_from_pyam():
+    res = dt.findp(variable=["Numbers|Ones", "Numbers|Fives"])  # find all
+    ds2 = dt.DataSet.from_query(res)
+
+    idf = res.as_pyam()
+    ds = dt.DataSet.from_pyam(idf)
+
+    assert (ds == ds2).all()["Numbers|Fives"]
+    assert (ds == ds2).all()["Numbers|Ones"]
+
+
+def test_dataset_from_wide_df():
+    res = dt.findp(variable=["Numbers|Ones", "Numbers|Fives"])  # find all
+    ds2 = dt.DataSet.from_query(res)
+
+    wdf = res.as_wide_dataframe()
+    ds = dt.DataSet.from_wide_dataframe(wdf)
+
+    assert (ds == ds2).all()["Numbers|Fives"]
+    assert (ds == ds2).all()["Numbers|Ones"]
+
+
 def test_dataset_from_query():
     res = dt.findp(variable=["Numbers|Ones", "Numbers|Fives"])  # find all
     ds = dt.DataSet.from_query(res)

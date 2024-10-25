@@ -86,6 +86,17 @@ df3 = df = dt.Datatable(
 df3.loc["ARG", 2014] = 5
 
 
+df_empty = df = dt.Datatable(
+    None,
+    meta={
+        "entity": "Emissions|CO2|Industry",
+        "scenario": "Historic",
+        "source": "XYZ_2020",
+        "unit": "m",
+        "_timeformat": "%Y",
+    },
+)
+
 df_var = dt.Datatable(
     data,
     columns=[2010, 2012, 2013, 2015],

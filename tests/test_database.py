@@ -11,7 +11,7 @@ import copy
 import pytest
 import datatoolbox as dt
 import pandas as pd
-from util_for_testing import df, df2, sourceMeta
+from util_for_testing import df, df2, sourceMeta, df_empty
 
 dt.admin.switch_database_to_testing()
 
@@ -67,7 +67,17 @@ def test_delete_table():
 
 
 def test_commit_mutliple_tables():
-    dt.commitTables([df, df2], "adding set of table", sourceMeta)
+    dt.commitTables([df, df2, df_empty], "adding set of table", sourceMeta)
+
+    dt.commitTables([df2], "woverwrite_table", overwrite=True)
+
+    df2_ext = df2.copy()
+    df2_ext.loc["USA", :] = 1, 2, 2, 3
+
+    dt.commitTables([df2_ext], "appending additional data", append_data=True)
+
+    # check extended size
+    assert dt.getTable(df2.ID).shape == (5, 4)
 
 
 def test_delete_mutliple_tables():
@@ -173,11 +183,27 @@ def test_selected_meta_to_index():
     )
 
 
+def test_table_logging():
+    assert not dt.config.logTables
+    dt.core.DB.startLogTables()
+    assert dt.config.logTables
+
+    tables = dt.getTables(dt.core.DB.inventory.index)
+
+    dt.core.DB.stopLogTables()
+
+    logged_tables = dt.core.DB.get_logged_tables()
+
+    dt.core.DB.clearLogTables()
+
+
 def test_aux_stuff_db():
     assert dt.core.DB._checkTablesOnDisk() == []
     dt.core.DB.info()
-    # dt.core.DB.remote_sourceInfo()
     dt.core.DB.sourceInfo()
+
+    info = dt.core.DB.sourceInfo(show_number_of_table=True)
+    assert "n_tables" in info.columns
 
     dt.core.DB.returnInventory()
 

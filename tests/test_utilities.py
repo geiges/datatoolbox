@@ -30,6 +30,16 @@ def test_zip_export():
     os.remove(zip_file_path)
 
 
+def test_identify_country():
+    assert dt.util.identifyCountry("276") == "DEU"
+    assert dt.util.identifyCountry("VI") == "VIR"
+    assert dt.util.identifyCountry("IND") == "IND"
+
+    import pytest
+
+    assert dt.util.identifyCountry("Nothing found") is None
+
+
 # def test_create_graph_basic():
 #    from datatoolbox.utilities import get_data_trees,  plot_tree
 #    kwargs = dict(model="MESSAGE", scenario="SSP2-19")
