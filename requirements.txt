@@ -3,6 +3,7 @@ pandas>=2.0.0
 numpy
 gitpython
 openscm-units
+ipython
 pint>=0.11
 pycountry
 fuzzywuzzy
