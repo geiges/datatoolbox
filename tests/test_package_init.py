@@ -11,7 +11,8 @@ import datatoolbox as dt
 
 def test_tools():
     dt.tools.pint_xarray
-    dt.tools.pyam
+    dt.tools.word
+    dt.tools.html
     dt.tools.xarray
 
 

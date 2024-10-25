@@ -103,65 +103,65 @@ def get_pathway_from_multiindex(index):
     )
 
 
-def idf_to_xarray(s, stacked_dims=None):
-    """
-    Convert multiindex series or pyam dataframe to xarray
-    """
-    import pyam
+# def idf_to_xarray(s, stacked_dims=None):
+#     """
+#     Convert multiindex series or pyam dataframe to xarray
+#     """
+#     import pyam
 
-    if isinstance(s, pyam.IamDataFrame):
-        # meta
-        meta_dims = dict(pathway=("model", "scenario"))
-        index, labels = _pack_dimensions(s.meta.index, **meta_dims)
-        x_meta = (
-            xr.DataArray(s.meta)
-            .rename({"dim_0": "pathway", "dim_1": "meta"})
-            .assign_coords(labels)
-        )
-        # data
-        s = s._data
+#     if isinstance(s, pyam.IamDataFrame):
+#         # meta
+#         meta_dims = dict(pathway=("model", "scenario"))
+#         index, labels = _pack_dimensions(s.meta.index, **meta_dims)
+#         x_meta = (
+#             xr.DataArray(s.meta)
+#             .rename({"dim_0": "pathway", "dim_1": "meta"})
+#             .assign_coords(labels)
+#         )
+#         # data
+#         s = s._data
 
-    if stacked_dims is None:
-        stacked_dims = dict(pathway=("model", "scenario"), varunit=("variable", "unit"))
+#     if stacked_dims is None:
+#         stacked_dims = dict(pathway=("model", "scenario"), varunit=("variable", "unit"))
 
-    index, labels = _pack_dimensions(s.index, **stacked_dims)
-    print(index)
-    print(labels)
-    return (
-        xr.DataArray.from_series(s.set_axis(index))
-        .assign_coords(labels)
-        .assign_attrs({"iamc_meta": x_meta})
-    )
+#     index, labels = _pack_dimensions(s.index, **stacked_dims)
+#     print(index)
+#     print(labels)
+#     return (
+#         xr.DataArray.from_series(s.set_axis(index))
+#         .assign_coords(labels)
+#         .assign_attrs({"iamc_meta": x_meta})
+#     )
 
 
-def pd_long_to_xarray(s, **stacked_dims):
-    """
-    Convert multiindex series or pyam dataframe to xarray
-    """
-    import pyam
+# def pd_long_to_xarray(s, **stacked_dims):
+#     """
+#     Convert multiindex series or pyam dataframe to xarray
+#     """
+#     import pyam
 
-    if isinstance(s, pyam.IamDataFrame):
-        # meta
-        meta_dims = dict(pathway=("model", "scenario"))
-        index, labels = _pack_dimensions(s.meta.index, **meta_dims)
-        x_meta = (
-            xr.DataArray(s.meta)
-            .rename({"dim_0": "pathway", "dim_1": "meta"})
-            .assign_coords(labels)
-        )
-        # data
-        # s = s._data
+#     if isinstance(s, pyam.IamDataFrame):
+#         # meta
+#         meta_dims = dict(pathway=("model", "scenario"))
+#         index, labels = _pack_dimensions(s.meta.index, **meta_dims)
+#         x_meta = (
+#             xr.DataArray(s.meta)
+#             .rename({"dim_0": "pathway", "dim_1": "meta"})
+#             .assign_coords(labels)
+#         )
+#         # data
+#         # s = s._data
 
-    if not stacked_dims:
-        stacked_dims = dict(pathway=("model", "scenario"), varunit=("variable", "unit"))
+#     if not stacked_dims:
+#         stacked_dims = dict(pathway=("model", "scenario"), varunit=("variable", "unit"))
 
-    index, labels = _pack_dimensions(s.index, **stacked_dims)
+#     index, labels = _pack_dimensions(s.index, **stacked_dims)
 
-    return (
-        xr.DataArray.from_series(s.set_axis(index))
-        .assign_coords(labels)
-        .assign_attrs({"iamc_meta": x_meta})
-    )
+#     return (
+#         xr.DataArray.from_series(s.set_axis(index))
+#         .assign_coords(labels)
+#         .assign_attrs({"iamc_meta": x_meta})
+#     )
 
 
 # import datatoolbox as dt
@@ -231,37 +231,37 @@ def compute_ghg_excluding_landuse(idf):
     return comp_data
 
 
-def complete_world_emission(
-    idf, reg_mapping={"World": ["ASIA", "LAM", "MAF", "OECD90", "REF"]}
-):
-    # %%
-    import pyam
+# def complete_world_emission(
+#     idf, reg_mapping={"World": ["ASIA", "LAM", "MAF", "OECD90", "REF"]}
+# ):
+#     # %%
+#     import pyam
 
-    # idf = native_AR5_data.copy()
-    org_timeseries = idf.timeseries()
-    agg_data = list()
-    for variable in variables:
-        for region, sub_regions in reg_mapping.items():
-            agg_data.append(idf.aggregate_region(variable, region="World"))
-    agg_data = pyam.concat(agg_data)
-    agg_timeseries = agg_data.timeseries()
-    idx_to_add = agg_timeseries.index.difference(org_timeseries.index)
-    agg_data = pyam.IamDataFrame(
-        org_timeseries.append(agg_timeseries.loc[idx_to_add, :])
-    )
-    ghg_data = (
-        agg_data.convert_unit("Mt CH4/yr", "Mt CO2-equiv/yr", factor=25)
-        .convert_unit("kt N2O/yr", "Mt CO2-equiv/yr", factor=0.298)
-        .convert_unit("Mt CO2/yr", "Mt CO2-equiv/yr", factor=1)
-    )
-    ghg_data = ghg_data.append(
-        ghg_data.aggregate("Emissions|Kyoto Gases", components=variables)
-    )
-    ghg_timeseries = ghg_data.timeseries()
-    idx_to_add = ghg_timeseries.index.difference(org_timeseries.index)
-    return pyam.IamDataFrame(org_timeseries.append(ghg_timeseries.loc[idx_to_add, :]))
+#     # idf = native_AR5_data.copy()
+#     org_timeseries = idf.timeseries()
+#     agg_data = list()
+#     for variable in variables:
+#         for region, sub_regions in reg_mapping.items():
+#             agg_data.append(idf.aggregate_region(variable, region="World"))
+#     agg_data = pyam.concat(agg_data)
+#     agg_timeseries = agg_data.timeseries()
+#     idx_to_add = agg_timeseries.index.difference(org_timeseries.index)
+#     agg_data = pyam.IamDataFrame(
+#         org_timeseries.append(agg_timeseries.loc[idx_to_add, :])
+#     )
+#     ghg_data = (
+#         agg_data.convert_unit("Mt CH4/yr", "Mt CO2-equiv/yr", factor=25)
+#         .convert_unit("kt N2O/yr", "Mt CO2-equiv/yr", factor=0.298)
+#         .convert_unit("Mt CO2/yr", "Mt CO2-equiv/yr", factor=1)
+#     )
+#     ghg_data = ghg_data.append(
+#         ghg_data.aggregate("Emissions|Kyoto Gases", components=variables)
+#     )
+#     ghg_timeseries = ghg_data.timeseries()
+#     idx_to_add = ghg_timeseries.index.difference(org_timeseries.index)
+#     return pyam.IamDataFrame(org_timeseries.append(ghg_timeseries.loc[idx_to_add, :]))
 
-    # return ghg_data.append(agg_data).append(idf)
+# return ghg_data.append(agg_data).append(idf)
 
 
 # %%
