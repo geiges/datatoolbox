@@ -113,53 +113,6 @@ def identifyCountry(string):
         return None
 
 
-# def convertIndexToISO(table, iso_type="alpha3"):
-#     """
-#     Convert index of a dataframe into iso codes.
-
-#     Parameters
-#     ----------
-#     table : pandas.Dataframe or dt.DataTable
-#         Index of thos table consists of country strings.
-#     iso : TYPE, optional
-#         Either 'alpha3', alpha2 or numISO. The default is 'alpha3'.
-
-#     Returns
-#     -------
-#     table :  pandas.Dataframe or dt.DataTable
-#         Return old dataframe with new iso index.
-
-#     """
-#     replaceDict = dict()
-
-#     for idx in table.index:
-#         iso = identifyCountry(idx)
-#         if iso is not None:
-#             replaceDict[idx] = iso
-#     table.index = table.index.map(replaceDict)
-#     table = table.loc[~table.index.isna(), :]
-
-#     if iso_type == "alpha2":
-#         table.index = mapp.countries.codes.loc[table.index, "alpha2"]
-#     elif iso_type == "numISO":
-#         table.index = mapp.countries.codes.loc[table.index, "numISO"].astype(int)
-#     return table
-
-
-def addCountryNames(table, as_index=False):
-    names = list()
-    for idx in table.index:
-        if idx in mapp.countries.codes.index:
-            names.append(mapp.countries.codes.loc[idx, "name"])
-        else:
-            names.append(idx)
-    if as_index:
-        table.index = names
-    else:
-        table.loc[:, "country_name"] = names
-    return table
-
-
 def update_source_from_file(fileName, message=None):
     sourceData = pd.read_csv(fileName)
     for index in sourceData.index:
