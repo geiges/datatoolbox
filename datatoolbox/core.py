@@ -139,7 +139,22 @@ class Unit_Registry:
 
         return super().__getattribute__(name)
 
-    def is_valid_unit(self, unit_str):
+    def is_valid_unit(self, unit_str: str):
+        """
+        Method to check if given unit string is a valid unit.
+
+        Parameters
+        ----------
+        unit_str : str
+            DESCRIPTION.
+
+        Returns
+        -------
+        bool
+            DESCRIPTION.
+
+        """
+
         ur = self.ur
         try:
             ur(unit_str)
@@ -222,6 +237,25 @@ class Unit_Registry:
                 factor = self.getUnit(unitFrom, ur=urc).to(self.getUnit(unitTo, ur=urc))
 
             return factor.m
+
+    def register_new_unit(self, defintion_text: str):
+        """
+        Method to allow  the on-demand definition of new units that  are temporily used
+        in datatoolbox. Examples of definitions are:
+        - "fraction = [] = frac"
+        - "sqkm = km * km"
+        Parameters
+        ----------
+        defintion_text : str
+            DESCRIPTION.
+
+        Returns
+        -------
+        None.
+
+        """
+
+        self.ur.define(defintion_text)
 
 
 unit_registry = Unit_Registry()
@@ -391,7 +425,22 @@ LOG["tableIDs"] = list()
 # %% Functions
 
 
-def is_known_entity(variable):
+def is_known_entity(variable: str):
+    """
+    Function to check if given variable does comply to the naming convention defined
+    in naming_convention.py
+
+    Parameters
+    ----------
+    variable : str
+        DESCRIPTION.
+
+    Returns
+    -------
+    bool
+        DESCRIPTION.
+
+    """
     for entity in naming_convention.entities:
         if variable.startswith(entity):
             return True
