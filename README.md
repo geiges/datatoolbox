@@ -20,22 +20,7 @@ Authors:
 
 Dependencies
 ------------
-- pandas
-- numpy
-- gitpython
-- openscm-units
-- pint
-- pycountry
-- fuzzywuzzy
-- tqdm
-- matplotlib
-- openpyxl
-- pyam-iamc
-- hdx-python-country
-- networkx>=2.4.0
-- xarray
-- deprecated
-- pyarrow
+see environment.yml or setup.py
 
 Installation via pip
 --------------------
@@ -59,3 +44,4 @@ Testing
 From the root directory, run:
 
     pytest
+    

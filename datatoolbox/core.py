@@ -201,7 +201,7 @@ class Unit_Registry:
             )
         return ur(unit_like)
 
-    def conversionFactor(self, unitFrom, unitTo, context=None):
+    def conversionFactor(self, unitFrom: str, unitTo: str, context: str = None):
         """
         Return the conversion factor from one unit to another.
 
@@ -395,27 +395,6 @@ class Aggregator:
         self._leave_to_dict(root, mappings)
 
         return mappings
-
-    # def show_availability_data(self, wdf, index_name):
-    #     #%%
-    #     wdf = all_data.copy().loc[pix.isin(entity='Emissions|CO2', region='POL')]
-
-    #     string_lines = self.__str__()
-    #     new_string_lines = list()
-    #     for line in string_lines.split('\n'):
-    #         sel_str = line.split('──')[-1].strip()
-    #         data = wdf.loc[pix.isin(**{index_name: sel_str})]
-
-    #         if len(data) == 0 or (data.isnull().all(axis=1).all()):
-    #             new_string_lines.append(colored_string(line, color='r'))
-    #         elif data.isnull().any(axis=1).any():
-    #             new_string_lines.append(colored_string(line, color='y'))
-
-    #         else:
-    #             new_string_lines.append(colored_string(line, color='g'))
-
-    #     new_string_lines = '\n'.join(new_string_lines)
-    #     print(new_string_lines)
 
 
 LOG = dict()

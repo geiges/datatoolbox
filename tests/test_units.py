@@ -3,6 +3,12 @@ import datatoolbox as dt
 import numpy.testing as npt
 
 
+def test_register_units():
+    dt.units.register_new_unit("persons = count")
+
+    assert dt.units.is_valid_unit("persons")
+
+
 def test_base_conversion1():
     # testing compound units and addtional units (CO2eq)
     hr_in_yr = dt.units.conversionFactor("yr", "h")
