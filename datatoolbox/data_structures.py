@@ -22,461 +22,13 @@ from . import config
 import traceback
 from . import util
 import os
+from collections.abc import Iterable
 
 # from . import tools
 from . import converters
 from time import time
 
 pint = core.LazyLoader("pint", globals(), "pint")
-
-# %% Functions
-
-
-def interpolate(datatable, method="linear"):
-    datatable = copy(datatable)
-
-    if method == "linear":
-        from scipy import interpolate
-        import numpy as np
-
-        if pd.api.types.is_datetime64_any_dtype(datatable.columns.dtype):
-            xData = (
-                datatable.columns.values.astype(int) // 10**9
-            )  # timestamp in seconds
-        elif pd.api.types.is_integer_dtype(
-            datatable.columns.dtype
-        ):  # assuming year as int
-            xData = datatable.columns.values.astype(float)
-        else:
-            raise (
-                BaseException(
-                    "Expecting column dtype to be integer for years or datetime"
-                )
-            )
-
-        yData = datatable.values
-        for row in yData:
-            idxNan = np.isnan(row)
-            if sum(~idxNan) < 2:
-                continue
-            interpolator = interpolate.interp1d(
-                xData[~idxNan], row[~idxNan], kind="linear"
-            )
-            col_idx = xData[idxNan].astype(int)
-            col_idx = col_idx[col_idx > xData[~idxNan].min()]
-            col_idx = col_idx[col_idx < xData[~idxNan].max()]
-            new_idx = (
-                idxNan & (xData > xData[~idxNan].min()) & (xData < xData[~idxNan].max())
-            )
-            row[new_idx] = interpolator(col_idx)
-        return datatable
-    else:
-        raise (NotImplementedError())
-
-
-def aggregate_region(table, mapping, skipna=False):
-    table = copy(table)
-    missingCountryDict = dict()
-
-    for region in mapping.keys():
-        missingCountries = set(mapping[region]) - set(table.index)
-        #                print('missing countries: {}'.format(missingCountries))
-        missingCountryDict[region] = list(missingCountries)
-        availableCountries = set(mapping[region]).intersection(table.index)
-        if len(availableCountries) > 0:
-            table.loc[region, :] = table.loc[list(availableCountries), :].sum(
-                axis=0, skipna=skipna
-            )
-
-    return table, missingCountryDict
-
-
-def growth_rate(datatable):
-    """
-    Computes the growth rates for the given datatable
-    """
-    #    tempTable = copy(datatable)
-    #    years = tempTable.columns
-    #    completeYears = list(range(years.min() - periods, years.max()))
-    #    for year in set(completeYears).difference(tempTable.columns):
-    #        tempTable.loc[:,year] = np.nan
-    #    tempTable =tempTable.loc[:,completeYears]
-    #    growth_rates = tempTable.diff(axis=1,periods=periods).iloc[:,periods+1:] / tempTable.iloc[:,periods:-1].values
-    #    growth_rates = growth_rates.loc[~growth_rates.isnull().all(axis=1),:]
-    #    growth_rates = growth_rates.loc[:,~growth_rates.isnull().all(axis=0)]
-    #
-    #    return growth_rates
-
-    # t0 = tempTable.loc[:,years[1:]]
-    # t1 = tempTable.loc[:,[x-period for x in years if x-period in tempTable.columns]]
-    tempTable = copy(datatable)
-    growth_rates = tempTable.loc[:, tempTable.columns] * np.nan
-    for i_year in range(1, len(tempTable.columns)):
-        t0 = tempTable.columns[i_year - 1]
-        t1 = tempTable.columns[i_year]
-
-        diff = tempTable.loc[:, t1].values - tempTable.loc[:, t0].values
-        growth_rate = diff / tempTable.loc[:, t0]
-        growth_rates.loc[:, t1] = growth_rate
-    return growth_rates
-
-
-# def composite_dataframe(tablePrioryList):
-#     newColumns = set()
-#     newIndex = set()
-#     for table in tablePrioryList:
-#         newColumns = newColumns.union(table.columns)
-#         newIndex = newIndex.union(table.index)
-
-#     newTable = Datatable(data=None, columns=newColumns, index=newIndex)
-
-#     metaCollection = dict()
-#     for table in tablePrioryList:
-#         newTable = newTable.combine_first(table)
-
-#         for key in table.meta.keys():
-#             if key not in metaCollection.keys():
-#                 metaCollection[key] = set()
-
-#             metaCollection[key] = metaCollection[key].union([table.meta[key]])
-
-#     for key in metaCollection.keys():
-#         if len(metaCollection[key]) == 1:
-#             newTable.meta[key] = list(metaCollection[key])[0]
-#         else:
-#             newTable.meta[key] = "merged - meta quantity"
-#     return newTable
-
-
-def to_XDataArray(tableSet, dimensions=["region", "time", "pathway"]):
-    #    dimensions = ['region', 'time', 'scenario', 'model']
-
-    #    metaDict = dict()
-
-    dimSize, dimList = core.get_dimension_extend(tableSet, dimensions)
-    metaCollection = core.get_meta_collection(tableSet, dimensions)
-
-    xData = xr.DataArray(np.zeros(dimSize) * np.nan, coords=dimList, dims=dimensions)
-
-    for table in tableSet:
-        indexTuple = list()
-        for dim in dimensions:
-            if dim == "region":
-                indexTuple.append(list(table.index))
-            elif dim == "time":
-                indexTuple.append(list(table.columns))
-            else:
-                indexTuple.append(table.meta[dim])
-
-        #        xx = (table.index,table.columns,table.meta['pathway'])
-        xData.loc[tuple(indexTuple)] = table.values
-
-    # only implemented for homgeneous physical units
-    assert len(metaCollection["unit"]) == 1
-    xData.attrs["unit"] = list(metaCollection["unit"])[0]
-
-    for metaKey, metaValue in metaCollection.items():
-        if len(metaValue) == 1:
-            xData.attrs[metaKey] = metaValue.pop()
-        else:
-            print("Warning, dropping meta data: " + metaKey + " " + str(metaValue))
-
-    return xData
-
-
-def to_XDataSet(tableSet, dimensions=["region", "time"]):
-    """
-    Convert datatoolbox tableSet to a xarray data set
-
-    Parameters
-    ----------
-    tableSet : datatoolbox.Tableset
-        DESCRIPTION.
-    dimensions : list of str
-        Full dimensions of the xarray array. Other remaining dimensions will be
-        added as dict like elements.
-
-    Returns
-    -------
-    dSet : xarray.Dataset
-        DESCRIPTION.
-
-    """
-    dimSize, dimList = core.get_dimension_extend(tableSet, dimensions=dimensions)
-
-    # dimensions= ['region', 'time']
-
-    dSet = xr.Dataset(coords={key: val for (key, val) in zip(dimensions, dimList)})
-
-    for key, table in tableSet.items():
-        dSet[key] = table
-        dSet[key].attrs = table.meta
-
-    return dSet
-
-
-def _get_unique_labels(table, dim):
-    if isinstance(dim, tuple):
-        unique_lables = [
-            tuple(_get_unique_labels(table, sub_dim)[0] for sub_dim in dim)
-        ]
-        # unique_lables = [tuple(d for sub_dim in dim for d in _get_unique_labels(table, sub_dim))] # todo find better way
-    elif dim == table.index.name:
-        unique_lables = table.index
-    elif dim == table.columns.name:
-        unique_lables = table.columns
-    elif dim in table.meta.keys():
-        unique_lables = [table.meta[dim]]
-    else:
-        # raise(Exception(f'Dimension {dim} not available'))
-        unique_lables = [np.nan]
-
-    return unique_lables
-
-
-def get_dimension_indices(table, dimensions):
-    ind = list()
-    for dim in dimensions:
-        if isinstance(dim, tuple):
-            index = [
-                tuple(_get_unique_labels(table, sub_dim)[0] for sub_dim in dim)
-            ]  # todo find better way
-        elif dim == table.index.name:
-            index = list(table.index)
-        elif dim == table.columns.name:
-            index = list(table.columns)
-        elif dim in table.attrs.keys():
-            index = [table.attrs[dim]]
-        ind.append(index)
-
-    return ind
-
-
-def key_set_to_xdataset(
-    dict_of_data,
-    dimensions=["model", "scenario", "region", "time"],
-    stacked_dims={"pathway": ("model", "scenario")},
-):
-    """
-    Returns xarry dataset converted from a dict of pandas dataframes  or dt.TableSet. Differenty variables
-    are stored as key variables. The xarray dimensions (coordiantes) are defined
-    by the provided dimensions. A multi-index for a coordinate can be created
-    by using stacked_dims.
-
-    Usage:
-    -------
-    dimensions :  Iterable[str]]
-        Dimensions of the shared yarray dimensions / coordinates
-    stacked_dims : Dict[str]]
-        Dictionary of all mutli-index coordinates and their sub-dimensions
-
-    Returns
-    -------
-    matches : xarray.Dataset + pint quantification
-    """
-
-    dim_to_sort = "variable"
-    sort_dict = dict()
-    for key, table in dict_of_data.items():
-        var = table.meta["variable"]
-
-        if var in sort_dict.keys():
-            sort_dict[var].append(table)
-        else:
-            sort_dict[var] = [table]
-
-    variables = sort_dict.keys()
-
-    data = list()
-    for variable in variables:
-        tables = sort_dict[variable]
-
-        xarray = _to_xarray(tables, dimensions, stacked_dims)
-        data.append(xr.Dataset({variable: xarray}))
-
-    ds = xr.merge(data)
-
-    return ds
-
-
-def get_dimensions(table_iterable, dimensions):
-    dims = dict()
-
-    for table in table_iterable:
-        for dim in dimensions:
-            dims[dim] = dims.get(dim, set()).union(_get_unique_labels(table, dim))
-    return dims
-
-
-def _to_xarray(tables, dimensions, stacked_dims):
-    """
-    Return a database query result as an xarray . This constuctor allows only for
-    one unit, since the full array is quantified using pint-xarray.
-    The xarray dimensions (coordiantes) are defined
-    by the provided dimensions. A multi-index for a coordinate can be created
-    by using stacked_dims.
-
-    Usage:
-    -------
-    tables : Iterable[[dt.Datatable]]
-    dimensions :  Iterable[str]]
-        Dimensions of the shared yarray dimensions / coordinates
-    stacked_dims : Dict[str]]
-        Dictionary of all mutli-index coordinates and their sub-dimensions
-
-    Returns
-    -------
-    matches : xarray.Dataset + pint quantification
-    """
-    tt = time()
-    metaCollection = core.get_meta_collection(tables, dimensions)
-    if config.DEBUG:
-        print(f"ime required for meta collection: {time()-tt:2.2f}s")
-
-    tt = time()
-    final_dims = dimensions.copy()
-    xdims = dimensions.copy()
-    for st_dim, sub_dims in stacked_dims.items():
-        [xdims.remove(dim) for dim in sub_dims]
-        xdims.append(sub_dims)
-
-        [final_dims.remove(dim) for dim in sub_dims]
-        final_dims.append(st_dim)
-
-    dims = get_dimensions(tables, xdims)
-    if config.DEBUG:
-        print(dims)
-    coords = {x: sorted(list(dims[x])) for x in dims.keys()}
-    labels = dict()
-    for st_dim, sub_dims in stacked_dims.items():
-        coords[st_dim] = range(len(coords[sub_dims]))
-        sub_labels = list()
-        for i_dim, sub_dim in enumerate(sub_dims):
-            sub_labels.append(
-                pd.Index([x[i_dim] for x in coords[sub_dims]], name=sub_dim)
-            )
-        labels[st_dim] = pd.MultiIndex.from_arrays(sub_labels, names=sub_dims)
-        del coords[sub_dims]
-
-    dimSize = [len(labels) for dim, labels in dims.items()]
-
-    if config.DEBUG:
-        print(f"Get timension: {time()-tt:2.2f}s")
-
-    tt = time()
-    xData = xr.DataArray(np.zeros(dimSize) * np.nan, coords=coords, dims=final_dims)
-
-    for key in labels.keys():
-        mindex_coords = xr.Coordinates.from_pandas_multiindex(labels[key], key)
-        xData = xData.assign_coords(mindex_coords)
-
-    tt = time()
-    for table in tables:
-        ind = get_dimension_indices(table, xdims)
-        # xData.loc[tuple(ind)] = table.values.reshape(len(table.index),len(table.columns),1)
-
-        xData.loc[tuple(ind)] = table.values.reshape(*[len(x) for x in ind])
-    if config.DEBUG:
-        print(f"Time required for xr data filling: {time()-tt:2.2f}s")
-    tt = time()
-    metaCollection["unit"] = list(metaCollection["unit"])[0]
-    xData = xData.pint.quantify(metaCollection["unit"])
-    for key in labels.keys():
-        mindex_coords = xr.Coordinates.from_pandas_multiindex(labels[key], key)
-        xData = xData.assign_coords(mindex_coords)
-
-    xData.attrs = metaCollection
-
-    return xData
-
-
-def load_as_xdataset(
-    query_results,
-    dimensions=["model", "scenario", "region", "time", "source"],
-    stacked_dims={"pathway": ("model", "scenario")},
-    native_regions=False,
-):
-    """
-    Returns xarry dataset pruduced from a database result. Differenty variables
-    are stored as key variables. The xarray dimensions (coordiantes) are defined
-    by the provided dimensions. A multi-index for a coordinate can be created
-    by using stacked_dims.
-
-    Usage:
-    -------
-    dimensions :  Iterable[str]]
-        Dimensions of the shared yarray dimensions / coordinates
-    stacked_dims : Dict[str]]
-        Dictionary of all mutli-index coordinates and their sub-dimensions
-    native_regions : bool, optional
-        Load native region defintions if available. The default is False.
-
-    Returns
-    -------
-    matches : xarray.Dataset + pint quantification
-    """
-
-    variables = query_results.variable.unique()
-
-    data = list()
-    for variable in variables:
-        tables = [
-            core.DB.getTable(x, native_regions)
-            for x in query_results.filterp(variable=variable).index
-        ]
-
-        xarray = _to_xarray(tables, dimensions, stacked_dims)
-        data.append(xr.Dataset({variable: xarray}))
-
-    ds = xr.merge(data)
-
-    return ds
-
-
-def _add_required_meta(data, meta, stacked_dims):
-    for key in stacked_dims.keys():
-        dims_to_add = list()
-        for dim in stacked_dims[key]:
-            if dim in data.index.names:
-                continue
-            else:
-                if dim in meta.columns:
-                    dims_to_add.append(dim)
-        data = data.join(meta.loc[:, dims_to_add])
-        idx_names = set(data.index.names).union(dims_to_add)
-        print(dims_to_add)
-        print(idx_names)
-        data = data.reset_index().set_index(list(idx_names))
-        return data
-
-
-def _add_meta(data, meta, stacked_dims):
-    data = data.join(meta)
-
-    stacked_dims.update({"meta": list(meta.columns)})
-    idx_names = set(data.index.names).union(list(meta.columns))
-    data = data.reset_index().set_index(list(idx_names))
-    return data, stacked_dims
-
-
-def _pack_dimensions(index, **stacked_dims):
-    packed_labels = {}
-    packed_values = {}
-    drop_levels = []
-
-    for dim, levels in stacked_dims.items():
-        labels = pd.MultiIndex.from_arrays([index.get_level_values(x) for x in levels])
-        packed_labels[dim] = labels_u = labels.unique()
-        packed_values[dim] = pd.Index(labels_u.get_indexer(labels), name=dim)
-        drop_levels.extend(levels)
-
-    return (
-        pd.MultiIndex.from_arrays(
-            [index.get_level_values(x) for x in index.names.difference(drop_levels)]
-            + list(packed_values.values())
-        ),
-        packed_labels,
-    )
 
 
 # %% Classes
@@ -762,6 +314,23 @@ class Datatable(pd.DataFrame):
     # public methods
 
     def add(self, other, **kwargs):
+        """
+        Method to add to datatable making use of pd.Dataframe.add but addtionally
+        consider update of the meta data.
+
+        Parameters
+        ----------
+        other : TYPE
+            DESCRIPTION.
+        **kwargs : TYPE
+            DESCRIPTION.
+
+        Returns
+        -------
+        table : TYPE
+            DESCRIPTION.
+
+        """
         table = Datatable(super(Datatable, self).add(other, **kwargs))
 
         table.meta.update(self.meta)
@@ -849,6 +418,14 @@ class Datatable(pd.DataFrame):
         return Datatable(data).__finalize__(self)
 
     def columns_to_datetime(self):
+        """
+        Conversion method that does convert the colume values to a pandas DatetimeIndex.
+
+        Returns
+        -------
+        None.
+
+        """
         self.columns = pd.to_datetime(self.columns, format=self.meta["_timeformat"])
 
     def diff(self, periods=1, axis=0):
@@ -2656,6 +2233,43 @@ def read_compact_excel(file_name, sheet_name=None):
     return out
 
 
+def aggregate_region(table: Datatable, mapping: dict, skipna: bool = False):
+    """
+
+
+    Parameters
+    ----------
+    table : TYPE
+        DESCRIPTION.
+    mapping : dict
+        DESCRIPTION.
+    skipna : TYPE, optional
+        DESCRIPTION. The default is False.
+
+    Returns
+    -------
+    table : TYPE
+        DESCRIPTION.
+    missingCountryDict : TYPE
+        DESCRIPTION.
+
+    """
+    table = copy(table)
+    missingCountryDict = dict()
+
+    for region in mapping.keys():
+        missingCountries = set(mapping[region]) - set(table.index)
+        #                print('missing countries: {}'.format(missingCountries))
+        missingCountryDict[region] = list(missingCountries)
+        availableCountries = set(mapping[region]).intersection(table.index)
+        if len(availableCountries) > 0:
+            table.loc[region, :] = table.loc[list(availableCountries), :].sum(
+                axis=0, skipna=skipna
+            )
+
+    return table, missingCountryDict
+
+
 # class MetaData(dict):
 #     def __init__(self):
 #         super(MetaData, self).__init__()
@@ -2681,3 +2295,508 @@ def read_compact_excel(file_name, sheet_name=None):
 #                 [self[key] for key in ["institution", "year"] if key in self.keys()]
 #             ),
 #         )
+
+# %% Functions
+
+
+def interpolate(datatable: Datatable, method: str = "linear"):
+    """
+    Interpolation for datatables along the timeseries in columns. Currently,
+    only a linear interpolation is implemented.
+
+    Parameters
+    ----------
+    datatable : Datatable
+        DESCRIPTION.
+    method : TYPE, optional
+        DESCRIPTION. The default is "linear".
+
+    Raises
+    ------
+
+        DESCRIPTION.
+
+    Returns
+    -------
+    datatable : Datatable
+        Interpolated datatable.
+
+    """
+    datatable = copy(datatable)
+
+    if method == "linear":
+        from scipy import interpolate
+        import numpy as np
+
+        if pd.api.types.is_datetime64_any_dtype(datatable.columns.dtype):
+            xData = (
+                datatable.columns.values.astype(int) // 10**9
+            )  # timestamp in seconds
+        elif pd.api.types.is_integer_dtype(
+            datatable.columns.dtype
+        ):  # assuming year as int
+            xData = datatable.columns.values.astype(float)
+        else:
+            raise (
+                BaseException(
+                    "Expecting column dtype to be integer for years or datetime"
+                )
+            )
+
+        yData = datatable.values
+        for row in yData:
+            idxNan = np.isnan(row)
+            if sum(~idxNan) < 2:
+                continue
+            interpolator = interpolate.interp1d(
+                xData[~idxNan], row[~idxNan], kind="linear"
+            )
+            col_idx = xData[idxNan].astype(int)
+            col_idx = col_idx[col_idx > xData[~idxNan].min()]
+            col_idx = col_idx[col_idx < xData[~idxNan].max()]
+            new_idx = (
+                idxNan & (xData > xData[~idxNan].min()) & (xData < xData[~idxNan].max())
+            )
+            row[new_idx] = interpolator(col_idx)
+        return datatable
+    else:
+        raise (NotImplementedError())
+
+
+def growth_rate(datatable):
+    """
+    Computes the growth rates for the given datatable
+    """
+    #    tempTable = copy(datatable)
+    #    years = tempTable.columns
+    #    completeYears = list(range(years.min() - periods, years.max()))
+    #    for year in set(completeYears).difference(tempTable.columns):
+    #        tempTable.loc[:,year] = np.nan
+    #    tempTable =tempTable.loc[:,completeYears]
+    #    growth_rates = tempTable.diff(axis=1,periods=periods).iloc[:,periods+1:] / tempTable.iloc[:,periods:-1].values
+    #    growth_rates = growth_rates.loc[~growth_rates.isnull().all(axis=1),:]
+    #    growth_rates = growth_rates.loc[:,~growth_rates.isnull().all(axis=0)]
+    #
+    #    return growth_rates
+
+    # t0 = tempTable.loc[:,years[1:]]
+    # t1 = tempTable.loc[:,[x-period for x in years if x-period in tempTable.columns]]
+    tempTable = copy(datatable)
+    growth_rates = tempTable.loc[:, tempTable.columns] * np.nan
+    for i_year in range(1, len(tempTable.columns)):
+        t0 = tempTable.columns[i_year - 1]
+        t1 = tempTable.columns[i_year]
+
+        diff = tempTable.loc[:, t1].values - tempTable.loc[:, t0].values
+        growth_rate = diff / tempTable.loc[:, t0]
+        growth_rates.loc[:, t1] = growth_rate
+    return growth_rates
+
+
+# def composite_dataframe(tablePrioryList):
+#     newColumns = set()
+#     newIndex = set()
+#     for table in tablePrioryList:
+#         newColumns = newColumns.union(table.columns)
+#         newIndex = newIndex.union(table.index)
+
+#     newTable = Datatable(data=None, columns=newColumns, index=newIndex)
+
+#     metaCollection = dict()
+#     for table in tablePrioryList:
+#         newTable = newTable.combine_first(table)
+
+#         for key in table.meta.keys():
+#             if key not in metaCollection.keys():
+#                 metaCollection[key] = set()
+
+#             metaCollection[key] = metaCollection[key].union([table.meta[key]])
+
+#     for key in metaCollection.keys():
+#         if len(metaCollection[key]) == 1:
+#             newTable.meta[key] = list(metaCollection[key])[0]
+#         else:
+#             newTable.meta[key] = "merged - meta quantity"
+#     return newTable
+
+
+def to_XDataArray(
+    tableSet: TableSet, dimensions: list = ["region", "time", "pathway"]
+) -> xr.DataArray():
+    """
+    Convertion function to convert a table set to a xarray dataarray
+
+    Parameters
+    ----------
+    tableSet : TableSet
+        DESCRIPTION.
+    dimensions : list, optional
+        List of dimensions that are used for the DataArrays. The default is ["region", "time", "pathway"].
+
+    Returns
+    -------
+    xData : xr.DataArray
+        DESCRIPTION.
+
+    """
+
+    dimSize, dimList = core.get_dimension_extend(tableSet, dimensions)
+    metaCollection = core.get_meta_collection(tableSet, dimensions)
+
+    xData = xr.DataArray(np.zeros(dimSize) * np.nan, coords=dimList, dims=dimensions)
+
+    for table in tableSet:
+        indexTuple = list()
+        for dim in dimensions:
+            if dim == "region":
+                indexTuple.append(list(table.index))
+            elif dim == "time":
+                indexTuple.append(list(table.columns))
+            else:
+                indexTuple.append(table.meta[dim])
+
+        #        xx = (table.index,table.columns,table.meta['pathway'])
+        xData.loc[tuple(indexTuple)] = table.values
+
+    # only implemented for homgeneous physical units
+    assert len(metaCollection["unit"]) == 1
+    xData.attrs["unit"] = list(metaCollection["unit"])[0]
+
+    for metaKey, metaValue in metaCollection.items():
+        if len(metaValue) == 1:
+            xData.attrs[metaKey] = metaValue.pop()
+        else:
+            print("Warning, dropping meta data: " + metaKey + " " + str(metaValue))
+
+    return xData
+
+
+def to_XDataSet(
+    tableSet: TableSet, dimensions: list = ["region", "time"]
+) -> xr.Dataset:
+    """
+    Convert datatoolbox tableSet to a xarray data set
+
+    Parameters
+    ----------
+    tableSet : Tableset
+        DESCRIPTION.
+    dimensions : list of str
+        Full dimensions of the xarray array. Other remaining dimensions will be
+        added as dict like elements.
+
+    Returns
+    -------
+    dSet : xr.Dataset
+        DESCRIPTION.
+
+    """
+    dimSize, dimList = core.get_dimension_extend(tableSet, dimensions=dimensions)
+
+    # dimensions= ['region', 'time']
+
+    dSet = xr.Dataset(coords={key: val for (key, val) in zip(dimensions, dimList)})
+
+    for key, table in tableSet.items():
+        dSet[key] = table
+        dSet[key].attrs = table.meta
+
+    return dSet
+
+
+def _get_unique_labels(table, dim):
+    if isinstance(dim, tuple):
+        unique_lables = [
+            tuple(_get_unique_labels(table, sub_dim)[0] for sub_dim in dim)
+        ]
+        # unique_lables = [tuple(d for sub_dim in dim for d in _get_unique_labels(table, sub_dim))] # todo find better way
+    elif dim == table.index.name:
+        unique_lables = table.index
+    elif dim == table.columns.name:
+        unique_lables = table.columns
+    elif dim in table.meta.keys():
+        unique_lables = [table.meta[dim]]
+    else:
+        # raise(Exception(f'Dimension {dim} not available'))
+        unique_lables = [np.nan]
+
+    return unique_lables
+
+
+def get_dimension_indices(table: Datatable, dimensions: list):
+    """
+    Compute the index value for given lists of dimensions.
+
+    Parameters
+    ----------
+    table : Datatable
+        DESCRIPTION.
+    dimensions : list
+        DESCRIPTION.
+
+    Returns
+    -------
+    ind : TYPE
+        DESCRIPTION.
+
+    """
+    ind = list()
+    for dim in dimensions:
+        if isinstance(dim, tuple):
+            index = [
+                tuple(_get_unique_labels(table, sub_dim)[0] for sub_dim in dim)
+            ]  # todo find better way
+        elif dim == table.index.name:
+            index = list(table.index)
+        elif dim == table.columns.name:
+            index = list(table.columns)
+        elif dim in table.attrs.keys():
+            index = [table.attrs[dim]]
+        ind.append(index)
+
+    return ind
+
+
+def key_set_to_xdataset(
+    dict_of_data,
+    dimensions=["model", "scenario", "region", "time"],
+    stacked_dims={"pathway": ("model", "scenario")},
+):
+    """
+    Returns xarry dataset converted from a dict of pandas dataframes  or dt.TableSet. Differenty variables
+    are stored as key variables. The xarray dimensions (coordiantes) are defined
+    by the provided dimensions. A multi-index for a coordinate can be created
+    by using stacked_dims.
+
+    Usage:
+    -------
+    dimensions :  Iterable[str]]
+        Dimensions of the shared yarray dimensions / coordinates
+    stacked_dims : Dict[str]]
+        Dictionary of all mutli-index coordinates and their sub-dimensions
+
+    Returns
+    -------
+    matches : xarray.Dataset + pint quantification
+    """
+
+    dim_to_sort = "variable"
+    sort_dict = dict()
+    for key, table in dict_of_data.items():
+        var = table.meta["variable"]
+
+        if var in sort_dict.keys():
+            sort_dict[var].append(table)
+        else:
+            sort_dict[var] = [table]
+
+    variables = sort_dict.keys()
+
+    data = list()
+    for variable in variables:
+        tables = sort_dict[variable]
+
+        xarray = _to_xarray(tables, dimensions, stacked_dims)
+        data.append(xr.Dataset({variable: xarray}))
+
+    ds = xr.merge(data)
+
+    return ds
+
+
+def get_dimensions(
+    table_iterable: [TableSet, Iterable[Datatable]], dimensions: Iterable[str]
+):
+    """
+    Compute dimensions of a multiple datatables.
+
+    Parameters
+    ----------
+    table_iterable : [TableSet, Iterable[Datatable]]
+        DESCRIPTION.
+    dimensions : Iterable[str]
+        DESCRIPTION.
+
+    Returns
+    -------
+    dims : TYPE
+        DESCRIPTION.
+
+    """
+    dims = dict()
+
+    for table in table_iterable:
+        for dim in dimensions:
+            dims[dim] = dims.get(dim, set()).union(_get_unique_labels(table, dim))
+    return dims
+
+
+def _to_xarray(tables, dimensions, stacked_dims):
+    """
+    Return a database query result as an xarray . This constuctor allows only for
+    one unit, since the full array is quantified using pint-xarray.
+    The xarray dimensions (coordiantes) are defined
+    by the provided dimensions. A multi-index for a coordinate can be created
+    by using stacked_dims.
+
+    Usage:
+    -------
+    tables : Iterable[[dt.Datatable]]
+    dimensions :  Iterable[str]]
+        Dimensions of the shared yarray dimensions / coordinates
+    stacked_dims : Dict[str]]
+        Dictionary of all mutli-index coordinates and their sub-dimensions
+
+    Returns
+    -------
+    matches : xarray.Dataset + pint quantification
+    """
+    tt = time()
+    metaCollection = core.get_meta_collection(tables, dimensions)
+    if config.DEBUG:
+        print(f"ime required for meta collection: {time()-tt:2.2f}s")
+
+    tt = time()
+    final_dims = dimensions.copy()
+    xdims = dimensions.copy()
+    for st_dim, sub_dims in stacked_dims.items():
+        [xdims.remove(dim) for dim in sub_dims]
+        xdims.append(sub_dims)
+
+        [final_dims.remove(dim) for dim in sub_dims]
+        final_dims.append(st_dim)
+
+    dims = get_dimensions(tables, xdims)
+    if config.DEBUG:
+        print(dims)
+    coords = {x: sorted(list(dims[x])) for x in dims.keys()}
+    labels = dict()
+    for st_dim, sub_dims in stacked_dims.items():
+        coords[st_dim] = range(len(coords[sub_dims]))
+        sub_labels = list()
+        for i_dim, sub_dim in enumerate(sub_dims):
+            sub_labels.append(
+                pd.Index([x[i_dim] for x in coords[sub_dims]], name=sub_dim)
+            )
+        labels[st_dim] = pd.MultiIndex.from_arrays(sub_labels, names=sub_dims)
+        del coords[sub_dims]
+
+    dimSize = [len(labels) for dim, labels in dims.items()]
+
+    if config.DEBUG:
+        print(f"Get timension: {time()-tt:2.2f}s")
+
+    tt = time()
+    xData = xr.DataArray(np.zeros(dimSize) * np.nan, coords=coords, dims=final_dims)
+
+    for key in labels.keys():
+        mindex_coords = xr.Coordinates.from_pandas_multiindex(labels[key], key)
+        xData = xData.assign_coords(mindex_coords)
+
+    tt = time()
+    for table in tables:
+        ind = get_dimension_indices(table, xdims)
+        # xData.loc[tuple(ind)] = table.values.reshape(len(table.index),len(table.columns),1)
+
+        xData.loc[tuple(ind)] = table.values.reshape(*[len(x) for x in ind])
+    if config.DEBUG:
+        print(f"Time required for xr data filling: {time()-tt:2.2f}s")
+    tt = time()
+    metaCollection["unit"] = list(metaCollection["unit"])[0]
+    xData = xData.pint.quantify(metaCollection["unit"])
+    for key in labels.keys():
+        mindex_coords = xr.Coordinates.from_pandas_multiindex(labels[key], key)
+        xData = xData.assign_coords(mindex_coords)
+
+    xData.attrs = metaCollection
+
+    return xData
+
+
+def load_as_xdataset(
+    query_results,
+    dimensions=["model", "scenario", "region", "time", "source"],
+    stacked_dims={"pathway": ("model", "scenario")},
+    native_regions=False,
+):
+    """
+    Returns xarry dataset pruduced from a database result. Differenty variables
+    are stored as key variables. The xarray dimensions (coordiantes) are defined
+    by the provided dimensions. A multi-index for a coordinate can be created
+    by using stacked_dims.
+
+    Usage:
+    -------
+    dimensions :  Iterable[str]]
+        Dimensions of the shared yarray dimensions / coordinates
+    stacked_dims : Dict[str]]
+        Dictionary of all mutli-index coordinates and their sub-dimensions
+    native_regions : bool, optional
+        Load native region defintions if available. The default is False.
+
+    Returns
+    -------
+    matches : xarray.Dataset + pint quantification
+    """
+
+    variables = query_results.variable.unique()
+
+    data = list()
+    for variable in variables:
+        tables = [
+            core.DB.getTable(x, native_regions)
+            for x in query_results.filterp(variable=variable).index
+        ]
+
+        xarray = _to_xarray(tables, dimensions, stacked_dims)
+        data.append(xr.Dataset({variable: xarray}))
+
+    ds = xr.merge(data)
+
+    return ds
+
+
+def _add_required_meta(data, meta, stacked_dims):
+    for key in stacked_dims.keys():
+        dims_to_add = list()
+        for dim in stacked_dims[key]:
+            if dim in data.index.names:
+                continue
+            else:
+                if dim in meta.columns:
+                    dims_to_add.append(dim)
+        data = data.join(meta.loc[:, dims_to_add])
+        idx_names = set(data.index.names).union(dims_to_add)
+        print(dims_to_add)
+        print(idx_names)
+        data = data.reset_index().set_index(list(idx_names))
+        return data
+
+
+def _add_meta(data, meta, stacked_dims):
+    data = data.join(meta)
+
+    stacked_dims.update({"meta": list(meta.columns)})
+    idx_names = set(data.index.names).union(list(meta.columns))
+    data = data.reset_index().set_index(list(idx_names))
+    return data, stacked_dims
+
+
+def _pack_dimensions(index, **stacked_dims):
+    packed_labels = {}
+    packed_values = {}
+    drop_levels = []
+
+    for dim, levels in stacked_dims.items():
+        labels = pd.MultiIndex.from_arrays([index.get_level_values(x) for x in levels])
+        packed_labels[dim] = labels_u = labels.unique()
+        packed_values[dim] = pd.Index(labels_u.get_indexer(labels), name=dim)
+        drop_levels.extend(levels)
+
+    return (
+        pd.MultiIndex.from_arrays(
+            [index.get_level_values(x) for x in index.names.difference(drop_levels)]
+            + list(packed_values.values())
+        ),
+        packed_labels,
+    )
