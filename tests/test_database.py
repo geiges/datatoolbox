@@ -7,6 +7,8 @@ Created on Thu May 28 19:56:03 2020
 """
 
 import os
+
+os.environ["PYTEST_VERSION"] = "1"
 import copy
 import pytest
 import datatoolbox as dt
@@ -328,20 +330,35 @@ def test_source_log():
 
 
 def test_unique_for_db():
-    dt.database.unique(dt.inventory())
+    dt.database.unique(dt.get_inventory())
 
 
-if __name__ == "__main__":
-    # test_index_operations()
+def test_force_remote_update_not_executed_in_pytest():
+    assert not dt.core.DB.gitManager.check_for_new_remote_data(force_check=True)
 
-    # test_commit_new_table()
-    # test_validate_ID()
-    # test_update_value_table()
-    # test_update_meta()
-    # test_delete_table()
-    # test_commit_mutliple_tables()
-    # test_delete_mutliple_tables()
-    # test_delete_source()
-    # test_table_logging()
 
-    test_gitManager()
+def test_checkout_specific_source_version():
+    dt.admin.switch_database_to_testing()
+    source_ID = "Numbers_2020"
+    dt.core.DB.gitManager._update_remote_sources(source_ID)
+
+    table = dt.getTable(dt.get_inventory().index[0])
+
+    new_table = table.copy()
+    # changing table data
+    new_table.loc["ARG", 2016] = 12.0
+    new_table.meta["entity"] = "Numbers_updated"
+    new_table.generateTableID()
+    dt.commitTable(new_table, message="added new table")
+    dt.core.DB.gitManager.create_new_source_tag(source_ID)
+
+    repo = dt.core.DB.gitManager._get_git_repo(source_ID)
+
+    assert len(dt.core.DB.gitManager.list_source_version(source_ID)) == 2
+    repo_status_before = repo.git.status()
+
+    dt.core.DB.gitManager.checkout_source_version(source_ID, tag="v1.0")
+    assert "v1.0" in repo.git.status()
+
+    dt.core.DB.gitManager.checkout_source_version(source_ID, tag="head")
+    assert repo.git.status() == repo_status_before

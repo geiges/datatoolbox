@@ -22,6 +22,6 @@ recommonmark
 python-docx
 pandas_indexing
 python-calamine
-pytest-cov
+pytest-cov>8.3
 treelib
 -e .

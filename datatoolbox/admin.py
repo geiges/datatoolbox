@@ -465,6 +465,7 @@ def _re_link_functions(dt):
     dt.isAvailable = dt.core.DB._tableExists
     dt.validate_ID = dt.core.DB.validate_ID
     dt.sourceInfo = dt.core.DB.sourceInfo
+    dt.get_inventory = dt.core.DB.returnInventory
 
 
 def open_config_file():
@@ -540,3 +541,4 @@ def switch_database_to_testing(force_new_DB=False):
 
     _re_link_functions(dt)
     _create_test_tables()
+    dt.core.DB.gitManager._init_remote_repo()

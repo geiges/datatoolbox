@@ -324,12 +324,3 @@ def test_slim_index():
 
     slim_df = dt.indexing.slim_index(dt.Datatable(test_df))
     assert "Emissions|CO2" == slim_df.meta["variable"]
-
-
-if __name__ == "__main__":
-    test_creation()
-    test_append()
-    test_clean()
-    test_consistent_meta()
-    test_csv_write()
-    test_loss_less_csv_write_read()

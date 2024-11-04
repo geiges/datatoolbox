@@ -320,7 +320,7 @@ def datatables_to_multi_index_df(
     for table in tables:
         dfs.append(
             table.to_multi_index_dataframe(
-                exclude_meta=exclude_meta, use_index_names=use_index_names
+                exclude_meta=exclude_meta, meta_keys=use_index_names
             )
         )
     index_names = set([x.index.names for x in dfs])
