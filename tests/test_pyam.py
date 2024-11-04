@@ -30,8 +30,10 @@ def test_to_pyam_interface():
     idf = tableSet.to_pyam()
 
     tableSet_new = dt.interfaces.pyam.from_IamDataFrame(idf)
-
-    assert tableSet.keys() == tableSet_new.keys()
+    print(sorted(tableSet.keys()))
+    print(sorted(tableSet_new.keys()))
+    print(1)
+    assert sorted(tableSet.keys()) == sorted(tableSet_new.keys())
 
     fields_to_check = dt.config.ID_FIELDS + dt.config.OPTIONAL_META_FIELDS
 

@@ -347,7 +347,7 @@ def test_checkout_specific_source_version():
     new_table = table.copy()
     # changing table data
     new_table.loc["ARG", 2016] = 12.0
-    new_table.meta["entity"] = "Numbers_updated"
+    new_table.meta["category"] = "mixed"
     new_table.generateTableID()
     dt.commitTable(new_table, message="added new table")
     dt.core.DB.gitManager.create_new_source_tag(source_ID)

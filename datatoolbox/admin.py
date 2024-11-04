@@ -278,7 +278,7 @@ def _create_empty_datashelf(
 
     path = Path(path_to_datashelf)
 
-    if path.exists():
+    if path.exists() and force_new:
         print("Waring: removing old directory")
         shutil.rmtree(path)
     path.mkdir(parents=True, exist_ok=True)

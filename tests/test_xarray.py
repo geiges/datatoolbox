@@ -11,8 +11,6 @@ import numpy as np
 import pandas as pd
 import os
 
-dt.admin.switch_database_to_testing(force_new_DB=True)
-
 
 def test_import():
     import xarray
@@ -20,6 +18,8 @@ def test_import():
 
 def test_to_xarray_interface():
     # %%
+    dt.admin.switch_database_to_testing(force_new_DB=True)
+
     inv = dt.findp(variable=["**Ones", "**Fives"])
 
     tableSet = dt.getTables(inv.index)
