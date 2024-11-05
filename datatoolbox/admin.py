@@ -373,7 +373,7 @@ def create_initial_config(module_path, config_path, write_config=True):
 
     fin = open(os.path.join(module_path, "data", "personal_template.py"), "r")
 
-    DEBUG = False
+    DEBUG = True
     READ_ONLY = True
     sandboxPath = os.path.join(module_path, "data", "SANDBOX_datashelf")
 
