@@ -7,13 +7,13 @@ Created on Thu May 28 19:56:03 2020
 """
 
 import os
-
-os.environ["PYTEST_VERSION"] = "1"
 import copy
 import pytest
 import datatoolbox as dt
 import pandas as pd
 from util_for_testing import df, df2, sourceMeta, df_empty
+
+os.environ["PYTEST_VERSION"] = "1"
 
 dt.admin.switch_database_to_testing()
 
@@ -340,8 +340,9 @@ def test_force_remote_update_not_executed_in_pytest():
 def test_checkout_specific_source_version():
     dt.admin.switch_database_to_testing()
     source_ID = "Numbers_2020"
-    dt.core.DB.gitManager._update_remote_sources(source_ID)
+    # dt.core.DB.gitManager._update_remote_sources(source_ID)
 
+    dt.core.DB.gitManager.create_new_source_tag(source_ID)
     table = dt.getTable(dt.findp(source=source_ID).index[0])
 
     new_table = table.copy()
@@ -349,7 +350,7 @@ def test_checkout_specific_source_version():
     new_table.loc["ARG", 2016] = 12.0
     new_table.meta["category"] = "mixed"
     new_table.generateTableID()
-    print(new_table.ID)
+    print(f"New table {new_table.ID} created that will be added to source")
     dt.commitTable(new_table, message="added new table")
     dt.core.DB.gitManager.create_new_source_tag(source_ID)
 
@@ -358,8 +359,8 @@ def test_checkout_specific_source_version():
     assert len(dt.core.DB.gitManager.list_source_version(source_ID)) == 2
     repo_status_before = repo.git.status()
 
-    dt.core.DB.gitManager.checkout_source_version(source_ID, tag="v1.0")
+    dt.core.DB.checkout_source_version(source_ID, tag="v1.0")
     assert "v1.0" in repo.git.status()
 
-    dt.core.DB.gitManager.checkout_source_version(source_ID, tag="head")
+    dt.core.DB.checkout_source_version(source_ID, tag="latest")
     assert repo.git.status() == repo_status_before

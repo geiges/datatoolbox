@@ -1128,7 +1128,7 @@ class Database:
 
     def checkout_source_version(self, sourceID, tag="latest"):
         # set source to tag
-        hash = self.gitManager.checkout_git_version(sourceID, tag)
+        hash = self.gitManager._checkout_git_version(sourceID, tag)
 
         # update sources.csv
         self.gitManager.updateGitHash_and_Tag(sourceID)
@@ -1166,7 +1166,7 @@ class Database:
         )
         self.inventory = new_inventory
 
-        self._gitCommit("udpate from remote")
+        self._gitCommit(f"Update of source{repoName} from remote")
 
     def query_to_long_table(
         self,
@@ -1264,6 +1264,23 @@ class GitRepository_Manager:
         return repo
 
     # %% Private methods
+
+    def _checkout_git_version(self, repoName, tag):
+        repo = self[repoName]
+
+        if tag == "latest":
+            # hash = repo.commit().hexsha
+            tag = repo.tags[-1]
+            repo.git.checkout(str(repo.branches[0]))
+            return repo.commit().hexsha
+
+        elif tag in repo.tags:
+            hash = repo.tags[tag].commit.hexsha
+        else:
+            raise (Exception(f"Tag {tag} does not exist"))
+
+        repo.git.checkout(tag)
+        return repo.commit().hexsha
 
     def _ssh_agent_running(self):
         import subprocess
@@ -1515,7 +1532,10 @@ class GitRepository_Manager:
             DESCRIPTION.
 
         """
-        return sourceID in self.remote_sources.index
+        if hasattr(self, "remote_sources"):
+            return sourceID in self.remote_sources.index
+        else:
+            print("Warning, not remote_resources found.")
 
     def check_for_new_remote_data(self, force_check=False, foreground=False):
         """
@@ -1795,20 +1815,6 @@ class GitRepository_Manager:
         # latest tag
         tags = sorted(repo.tags, key=lambda t: t.commit.committed_datetime)
         return tags[-1].name
-
-    def checkout_git_version(self, repoName, tag):
-        repo = self[repoName]
-
-        if tag == "latest":
-            # hash = repo.commit().hexsha
-            tag = "master"
-        elif tag in repo.tags:
-            hash = repo.tags[tag].commit.hexsha
-        else:
-            raise (Exception(f"Tag {tag} does not exist"))
-
-        repo.git.checkout(tag)
-        return repo.commit().hexsha
 
     def push_to_remote_datashelf(self, repoName, force=True):
         """
