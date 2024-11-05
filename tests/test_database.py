@@ -342,13 +342,14 @@ def test_checkout_specific_source_version():
     source_ID = "Numbers_2020"
     dt.core.DB.gitManager._update_remote_sources(source_ID)
 
-    table = dt.getTable(dt.get_inventory().index[0])
+    table = dt.getTable(dt.findp(source=source_ID).index[0])
 
     new_table = table.copy()
     # changing table data
     new_table.loc["ARG", 2016] = 12.0
     new_table.meta["category"] = "mixed"
     new_table.generateTableID()
+    print(new_table.ID)
     dt.commitTable(new_table, message="added new table")
     dt.core.DB.gitManager.create_new_source_tag(source_ID)
 
