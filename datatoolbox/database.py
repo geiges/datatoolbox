@@ -1404,6 +1404,8 @@ class GitRepository_Manager:
         if len(repo.tags) == 0:
             # start new tag with version 1.0
             tag = "v1.0"
+            if config.DEBUG:
+                print("Found no version and starting with version 1.0")
 
         else:
             tags = sorted(repo.tags, key=lambda t: t.commit.committed_datetime)
@@ -1413,6 +1415,8 @@ class GitRepository_Manager:
             if tag_hash == hash:
                 # no new commits -> keep tag
                 tag = last_tag.name
+                if config.DEBUG:
+                    print(f"No new commit found, keeping last tag {tag}")
 
                 if rem_sources_df.loc[repoName, "tag"] == tag:
                     # nothing needs to be done
@@ -1422,6 +1426,9 @@ class GitRepository_Manager:
 
                 latest_tag = tags[-1]
                 tag = f'v{float(latest_tag.name.replace("v",""))+1:1.1f}'
+
+                if config.DEBUG:
+                    print(f"New commit found, setting new tag as: {tag}")
 
         # update remote sources csv
         repo.create_tag(tag)
@@ -1433,6 +1440,11 @@ class GitRepository_Manager:
         remote_repo.index.commit("remote source update" + " by " + config.CRUNCHER)
 
         self.remote_sources = rem_sources_df
+
+        if config.DEBUG:
+            print(
+                f"Repo tags are { sorted(repo.tags, key=lambda t: t.commit.committed_datetime)}"
+            )
         return repo
 
     def _validateRepository(self, sourceID):
