@@ -759,6 +759,31 @@ class Datatable(pd.DataFrame):
 
         return indexing.slim_index(self)
 
+    # def to_multi_index_dataframe(self,
+    #                         exclude_meta =['ID', 'creator', 'source_name','source_year'],
+    #                         use_index_names = None):
+    #     """
+    #     Return a new datatable with a mult-index that has all meta data assigned
+
+    #     Parameters
+    #     -------
+    #     exclude_meta: optinal list of meta keys that should be ignored
+    #     Returns
+    #     -------
+    #     Datatable
+    #         New Datatable with multi_index and not meta data.
+
+    #     """
+
+    #     from pandas_indexing import assignlevel
+
+    #     if use_index_names is None:
+    #         meta_for_index = {x: self.meta[x] for x in sorted(self.meta.keys()) if not x in exclude_meta}
+    #     else:
+    #         meta_for_index = {x: self.meta[x] for x in sorted(use_index_names) if x!='region' }
+
+    #     return assignlevel(self.copy(), **meta_for_index)
+
     def to_multi_index_dataframe(
         self,
         meta_keys=None,

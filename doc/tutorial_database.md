@@ -1,5 +1,17 @@
 # 3) Tutorial -  Understanding the database structure
 
+## Introduction
+Datatoolbox does provide a csv-based database like interface that does use git to mangage and 
+version control data sets (called "sources" with datatoolbox). Ideally, datatoolbox does manage
+all files and folders on the hard disk and manual changes are not required and even unsupported.
+Dataoolbox does monitor the internal folder and raises error when detecting manual changes. The
+underlying philophosy is to avoide manual changes that are not tracked by the git tracking and 
+thus ensure reproducabilty of changes in the dataset. Overall, this should overall allow to 
+reproduce analytical results based on given datasets and their fixed version.
+
+The following figure shows the three layers within the data workflow starting from the raw data, 
+to the aligned datatable struture, via the local database to the final shared database online.
+
 ![](figures/datatoolbox_data_flows.png)
 
 ## 1) Data  integration
@@ -41,4 +53,43 @@ a source_inventory csv file and a folder containing the individual datatable csv
 
 
 ## 3) Sharing data sources with other users
+Datatoolbox does monitor dataset versions locally and in the shared online repository using 
+tags. The following functionality allow to check for new data sources, identify updated data and
+allows to contrinbute and share new data or updates.
 
+To check for new data "dt.available_remote_data_updates()" shows to tables, one showing all 
+new items that are available online, but are not in the local database. The second, showing
+datasets of which a newer version is available online by another contributer. For updated 
+data sources, the local and remote tag are displayed.
+
+```
+dt.available_remote_data_updates()
+
+New items:
++--------------------------------------+-------+------------------+
+|                                      | tag   | last_to_update   |
+|--------------------------------------+-------+------------------|
+| NEW_DATA_2024                        | v1.0  | Contributer      |
++--------------------------------------+-------+------------------+
+Sources with newer data:
++-----------------------+-------------+--------------+
+| SOURCE_ID             | local_tag   | remote_tag   |
+|-----------------------+-------------+--------------|
+| UPDATED_DATASET_2023  | v1.0        | v2.0         |
++-----------------------+-------------+--------------+
+```
+
+To update a local data source from the remote dt.pull_source_from_remote() is used with the 
+source ID as the only parameter
+
+
+```
+ dt.pull_source_from_remote(source_ID)
+ 
+```
+
+
+In order to push a updated version to the remote shared database, use the following command:
+```
+dt.push_source_to_remote(source_ID)
+```

@@ -8,7 +8,7 @@ Created on Tue Jun  2 13:57:46 2020
 
 import numpy as np
 import datatoolbox as dt
-
+import matplotlib.pyplot as plt
 
 # %% Datatables for testing
 data = np.asarray(
@@ -141,3 +141,14 @@ df_datetime = dt.Datatable(
 )
 from datatoolbox.data_structures import interpolate
 # print(interpolate(df_datetime).values)
+
+# %% matplotlib testing helper#
+
+
+def auto_close_plot_deco(plot_fn):
+    def _auto_close():
+        with plt.ion():
+            plot_fn()
+        plt.close("all")
+
+    return _auto_close()
