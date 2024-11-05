@@ -421,13 +421,16 @@ class Database:
         print(tabulate(remote_sources_df, headers="keys", tablefmt="psql"))
         return remote_sources_df
 
-    def sourceInfo(self, show_number_of_table=False):
+    def sourceInfo(self, source_ID=None, show_number_of_table=False):
         """
         Returns a list of available sources and meta data
         """
-        if show_number_of_table:
-            inv = self.sources.sort_index().copy()
+        inv = self.sources.sort_index().copy()
 
+        if source_ID is not None:
+            inv = inv.loc[[source_ID], :]
+
+        if show_number_of_table:
             n_tables = [len(self.findp(source=x).index) for x in inv.index]
             inv.loc[:, "n_tables"] = n_tables
             return inv
@@ -1125,7 +1128,7 @@ class Database:
 
     def checkout_source_version(self, sourceID, tag="latest"):
         # set source to tag
-        hash = self.gitManager.checkout_git_version(sourceID, tag)
+        hash = self.gitManager._checkout_git_version(sourceID, tag)
 
         # update sources.csv
         self.gitManager.updateGitHash_and_Tag(sourceID)
@@ -1163,7 +1166,7 @@ class Database:
         )
         self.inventory = new_inventory
 
-        self._gitCommit("udpate from remote")
+        self._gitCommit(f"Update of source{repoName} from remote")
 
     def query_to_long_table(
         self,
@@ -1262,12 +1265,32 @@ class GitRepository_Manager:
 
     # %% Private methods
 
+    def _checkout_git_version(self, repoName, tag):
+        repo = self[repoName]
+
+        if tag == "latest":
+            # hash = repo.commit().hexsha
+            tag = repo.tags[-1]
+            repo.git.checkout(str(repo.branches[0]))
+            return repo.commit().hexsha
+
+        elif tag in repo.tags:
+            hash = repo.tags[tag].commit.hexsha
+        else:
+            raise (Exception(f"Tag {tag} does not exist"))
+
+        repo.git.checkout(tag)
+        return repo.commit().hexsha
+
     def _ssh_agent_running(self):
         import subprocess
 
         proc = subprocess.Popen(["ssh-add -l"], stdout=subprocess.PIPE, shell=True)
         (out, err) = proc.communicate()
         return not out.startswith(b"The agent has no identities")
+
+    def _get_git_repo(self, source_ID):
+        return self.repositories[source_ID]
 
     def _get_difference_to_remote(self):
         new_items = self.remote_sources.index.difference(self.sources.index)
@@ -1294,24 +1317,42 @@ class GitRepository_Manager:
 
     def _init_remote_repo(self):
         remote_repo_path = os.path.join(config.PATH_TO_DATASHELF, "remote_sources")
-        if os.path.exists(remote_repo_path):
-            self.remote_repo = self._get_remote_sources_repo()
 
-            dpath = os.path.join(
-                config.PATH_TO_DATASHELF,
-                "remote_sources",
-                "source_states.csv",
-            )
-            self.remote_sources = pd.read_csv(dpath, index_col=0)
+        file_path = os.path.join(
+            config.PATH_TO_DATASHELF,
+            "remote_sources",
+            "source_states.csv",
+        )
+
+        if os.path.exists(file_path):
+            self.remote_repo = git.Repo(remote_repo_path)
+            self.remote_sources = pd.read_csv(file_path, index_col=0)
+            if config.DEBUG:
+                print(f"Init of remote from file {file_path} finished")
+
         else:
-            # create empty dummy
-            self.remote_sources = pd.DataFrame()
+            if "PYTEST_VERSION" in os.environ:
+                # create testing repo
 
-    def _get_remote_sources_repo(self):
-        remote_repo_path = os.path.join(config.PATH_TO_DATASHELF, "remote_sources")
-        remote_repo = git.Repo(remote_repo_path)
+                os.mkdir(remote_repo_path)
+                dpath = os.path.join(
+                    config.PATH_TO_DATASHELF,
+                    "remote_sources",
+                    "source_states.csv",
+                )
+                self.remote_sources = pd.DataFrame(
+                    columns=["hash", "tag", "last_to_update"]
+                )
+                self.remote_sources.to_csv(dpath)
+                self.remote_repo = git.Repo.init(remote_repo_path)
+                self.remote_repo.index.add(dpath)
 
-        return remote_repo
+                self.remote_repo.index.commit("repo for testing created")
+            # else:
+            #     # create empty dummy
+            #     # no git repository is created. Expecting background pull
+            #     # from remote
+            #     self.remote_sources = pd.DataFrame()
 
     def _pull_remote_sources(self):
         remote_repo_path = os.path.join(config.PATH_TO_DATASHELF, "remote_sources")
@@ -1380,6 +1421,8 @@ class GitRepository_Manager:
         if len(repo.tags) == 0:
             # start new tag with version 1.0
             tag = "v1.0"
+            if config.DEBUG:
+                print("Found no version and starting with version 1.0")
 
         else:
             tags = sorted(repo.tags, key=lambda t: t.commit.committed_datetime)
@@ -1389,6 +1432,8 @@ class GitRepository_Manager:
             if tag_hash == hash:
                 # no new commits -> keep tag
                 tag = last_tag.name
+                if config.DEBUG:
+                    print(f"No new commit found, keeping last tag {tag}")
 
                 if rem_sources_df.loc[repoName, "tag"] == tag:
                     # nothing needs to be done
@@ -1398,6 +1443,9 @@ class GitRepository_Manager:
 
                 latest_tag = tags[-1]
                 tag = f'v{float(latest_tag.name.replace("v",""))+1:1.1f}'
+
+                if config.DEBUG:
+                    print(f"New commit found, setting new tag as: {tag}")
 
         # update remote sources csv
         repo.create_tag(tag)
@@ -1409,6 +1457,11 @@ class GitRepository_Manager:
         remote_repo.index.commit("remote source update" + " by " + config.CRUNCHER)
 
         self.remote_sources = rem_sources_df
+
+        if config.DEBUG:
+            print(
+                f"Repo tags are { sorted(repo.tags, key=lambda t: t.commit.committed_datetime)}"
+            )
         return repo
 
     def _validateRepository(self, sourceID):
@@ -1479,7 +1532,10 @@ class GitRepository_Manager:
             DESCRIPTION.
 
         """
-        return sourceID in self.remote_sources.index
+        if hasattr(self, "remote_sources"):
+            return sourceID in self.remote_sources.index
+        else:
+            print("Warning, not remote_resources found.")
 
     def check_for_new_remote_data(self, force_check=False, foreground=False):
         """
@@ -1497,28 +1553,34 @@ class GitRepository_Manager:
         None.
 
         """
-        if (
-            force_check or self._check_online_data()
-        ) and "PYTEST_CURRENT_TEST" not in os.environ:
-            # check for remote data
-            try:
-                if foreground:
-                    print("Looking for new online sources...", end="")
-                    self._pull_remote_sources()
-                    print("Done!")
-                else:
-                    if self._ssh_agent_running():
-                        print("Looking for new online sources in the backgound")
-                        thread = Thread(target=self._pull_remote_sources)
-                        thread.start()
+        if force_check or self._check_online_data():
+            if "PYTEST_VERSION" not in os.environ:
+                # check for remote data
+                try:
+                    if foreground:
+                        print("Looking for new online sources...", end="")
+                        self._pull_remote_sources()
+                        print("Done!")
+                        return True
                     else:
-                        print("SSH agent not running, not checking for remote data.")
+                        if self._ssh_agent_running():
+                            print("Looking for new online sources in the backgound")
+                            thread = Thread(target=self._pull_remote_sources)
+                            thread.start()
+                            return True
+                        else:
+                            print(
+                                "SSH agent not running, not checking for remote data."
+                            )
 
-            except Exception:
-                print("Could not check online data repository")
-                import traceback
+                except Exception:
+                    print("Could not check online data repository")
+                    import traceback
 
-                traceback.print_exc()
+                    traceback.print_exc()
+            else:
+                print("No remote init while pytesting detected")
+                return False
 
     def clone_source_from_remote(self, repoName, repoPath):
         """
@@ -1712,6 +1774,31 @@ class GitRepository_Manager:
         origin.fetch()
         branch.set_tracking_branch(origin.refs[0])
 
+    def list_source_version(self, source_ID: str):
+        repo = self[source_ID]
+        tags = sorted(repo.tags, key=lambda t: t.commit.committed_datetime)
+        # latest_tag = tags[-1]
+
+        return tags
+
+    def create_new_source_tag(self, source_ID: str):
+        self._update_remote_sources(source_ID)
+
+    def checkout_source_version(self, source_ID: str, tag: str):
+        repo = self.repositories[source_ID]
+
+        if tag == "head":
+            repo.git.checkout(str(repo.branches[0]))
+        else:
+            if any([str(x).endswith(tag) for x in self.list_source_version(source_ID)]):
+                repo.git.checkout(tag)
+            else:
+                raise (
+                    Exception(
+                        f"Tag {tag} not found in available version {self.list_source_version(source_ID)}"
+                    )
+                )
+
     def get_hash_of_source(self, repoName):
         repo = self[repoName]
         return repo.head.commit.hexsha
@@ -1728,20 +1815,6 @@ class GitRepository_Manager:
         # latest tag
         tags = sorted(repo.tags, key=lambda t: t.commit.committed_datetime)
         return tags[-1].name
-
-    def checkout_git_version(self, repoName, tag):
-        repo = self[repoName]
-
-        if tag == "latest":
-            # hash = repo.commit().hexsha
-            tag = "master"
-        elif tag in repo.tags:
-            hash = repo.tags[tag].commit.hexsha
-        else:
-            raise (Exception(f"Tag {tag} does not exist"))
-
-        repo.git.checkout(tag)
-        return repo.commit().hexsha
 
     def push_to_remote_datashelf(self, repoName, force=True):
         """

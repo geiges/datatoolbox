@@ -272,8 +272,6 @@ def mappingSeries2Dict(mappingSeries):
 
 
 def initializeRegionsFromData():
-    # %% SETUP
-
     if not os.path.exists(conf.PATH_TO_MAPPING):
         os.makedirs(conf.PATH_TO_MAPPING)
 

@@ -123,7 +123,7 @@ if db_connected:
     isAvailable = core.DB._tableExists
 
     sourceInfo = core.DB.sourceInfo
-    inventory = core.DB.returnInventory
+    get_inventory = core.DB.returnInventory
 
     validate_ID = core.DB.validate_ID
     # writeMAGICC6ScenFile = tools.wr

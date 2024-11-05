@@ -278,7 +278,7 @@ def _create_empty_datashelf(
 
     path = Path(path_to_datashelf)
 
-    if path.exists():
+    if path.exists() and force_new:
         print("Waring: removing old directory")
         shutil.rmtree(path)
     path.mkdir(parents=True, exist_ok=True)
@@ -373,7 +373,7 @@ def create_initial_config(module_path, config_path, write_config=True):
 
     fin = open(os.path.join(module_path, "data", "personal_template.py"), "r")
 
-    DEBUG = False
+    DEBUG = True
     READ_ONLY = True
     sandboxPath = os.path.join(module_path, "data", "SANDBOX_datashelf")
 
@@ -465,6 +465,7 @@ def _re_link_functions(dt):
     dt.isAvailable = dt.core.DB._tableExists
     dt.validate_ID = dt.core.DB.validate_ID
     dt.sourceInfo = dt.core.DB.sourceInfo
+    dt.get_inventory = dt.core.DB.returnInventory
 
 
 def open_config_file():
@@ -540,3 +541,4 @@ def switch_database_to_testing(force_new_DB=False):
 
     _re_link_functions(dt)
     _create_test_tables()
+    dt.core.DB.gitManager._init_remote_repo()

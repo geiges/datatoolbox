@@ -13,6 +13,8 @@ import datatoolbox as dt
 import pandas as pd
 from util_for_testing import df, df2, sourceMeta, df_empty
 
+os.environ["PYTEST_VERSION"] = "1"
+
 dt.admin.switch_database_to_testing()
 
 
@@ -328,20 +330,41 @@ def test_source_log():
 
 
 def test_unique_for_db():
-    dt.database.unique(dt.inventory())
+    dt.database.unique(dt.get_inventory())
 
 
-if __name__ == "__main__":
-    # test_index_operations()
+def test_force_remote_update_not_executed_in_pytest():
+    assert not dt.core.DB.gitManager.check_for_new_remote_data(force_check=True)
 
-    # test_commit_new_table()
-    # test_validate_ID()
-    # test_update_value_table()
-    # test_update_meta()
-    # test_delete_table()
-    # test_commit_mutliple_tables()
-    # test_delete_mutliple_tables()
-    # test_delete_source()
-    # test_table_logging()
 
-    test_gitManager()
+def test_checkout_specific_source_version():
+    dt.admin.switch_database_to_testing()
+    source_ID = "Numbers_2020"
+    # dt.core.DB.gitManager._update_remote_sources(source_ID)
+
+    dt.core.DB.gitManager.create_new_source_tag(source_ID)
+    table = dt.getTable(dt.findp(source=source_ID).index[0])
+
+    new_table = table.copy()
+    # changing table data
+    new_table.loc["ARG", 2016] = 12.0
+    new_table.meta["category"] = "mixed"
+    new_table.generateTableID()
+    print(f"New table {new_table.ID} created that will be added to source")
+    dt.commitTable(new_table, message="added new table")
+    dt.core.DB.gitManager.create_new_source_tag(source_ID)
+
+    repo = dt.core.DB.gitManager._get_git_repo(source_ID)
+
+    assert len(dt.core.DB.gitManager.list_source_version(source_ID)) == 2
+    repo_status_before = repo.git.status()
+
+    dt.core.DB.checkout_source_version(source_ID, tag="v1.0")
+    assert "v1.0" in repo.git.status()
+
+    assert new_table.ID not in dt.core.DB.inventory.index
+
+    dt.core.DB.checkout_source_version(source_ID, tag="latest")
+    assert repo.git.status() == repo_status_before
+
+    assert new_table.ID in dt.core.DB.inventory.index
