@@ -362,5 +362,9 @@ def test_checkout_specific_source_version():
     dt.core.DB.checkout_source_version(source_ID, tag="v1.0")
     assert "v1.0" in repo.git.status()
 
+    assert new_table.ID not in dt.core.DB.inventory.index
+
     dt.core.DB.checkout_source_version(source_ID, tag="latest")
     assert repo.git.status() == repo_status_before
+
+    assert new_table.ID in dt.core.DB.inventory.index
