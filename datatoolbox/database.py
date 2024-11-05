@@ -679,6 +679,23 @@ class Database:
         remote_sources_df = pd.read_csv(remote_repo_path, index_col=0)
         return remote_sources_df
 
+    def list_source_versions(self, source_ID: str):
+        """
+        Returns all available version of a given source
+
+        Parameters
+        ----------
+        source_ID : str
+            DESCRIPTION.
+
+        Returns
+        -------
+        TYPE
+            DESCRIPTION.
+
+        """
+        return self.gitManager._list_source_version(source_ID)
+
     def startLogTables(self):
         """
         Starts the logging of loaded datatables. This is useful to collect all
@@ -1126,7 +1143,23 @@ class Database:
         self.gitManager.push_to_remote_datashelf(sourceID)
         print("export successful: ({})".format(config.DATASHELF_REMOTE + sourceID))
 
-    def checkout_source_version(self, sourceID, tag="latest"):
+    def checkout_source_version(self, sourceID: str, tag: str = "latest"):
+        """
+        Method to integrate a specific version of a source. Possible tags
+        are v1.0 and higher or "latest" for the most recent version.
+
+        Parameters
+        ----------
+        sourceID : str
+            DESCRIPTION.
+        tag : str, optional
+            DESCRIPTION. The default is "latest".
+
+        Returns
+        -------
+        None.
+
+        """
         # set source to tag
         hash = self.gitManager._checkout_git_version(sourceID, tag)
 
@@ -1774,12 +1807,12 @@ class GitRepository_Manager:
         origin.fetch()
         branch.set_tracking_branch(origin.refs[0])
 
-    def list_source_version(self, source_ID: str):
+    def _list_source_version(self, source_ID: str):
         repo = self[source_ID]
         tags = sorted(repo.tags, key=lambda t: t.commit.committed_datetime)
         # latest_tag = tags[-1]
 
-        return tags
+        return [str(x).split("/")[-1] for x in tags]
 
     def create_new_source_tag(self, source_ID: str):
         self._update_remote_sources(source_ID)

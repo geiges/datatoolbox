@@ -356,7 +356,7 @@ def test_checkout_specific_source_version():
 
     repo = dt.core.DB.gitManager._get_git_repo(source_ID)
 
-    assert len(dt.core.DB.gitManager.list_source_version(source_ID)) == 2
+    assert len(dt.core.DB.list_source_versions(source_ID)) == 2
     repo_status_before = repo.git.status()
 
     dt.core.DB.checkout_source_version(source_ID, tag="v1.0")
@@ -368,3 +368,8 @@ def test_checkout_specific_source_version():
     assert repo.git.status() == repo_status_before
 
     assert new_table.ID in dt.core.DB.inventory.index
+
+
+def test_list_tags():
+    source_ID = "Numbers_2020"
+    dt.core.DB.list_source_versions(source_ID)
