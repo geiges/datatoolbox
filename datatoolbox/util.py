@@ -158,7 +158,7 @@ def zipExport(fileName, tablesIDs_to_export=None):
 
     #    root = config.PATH_TO_DATASHELF
 
-    sources = dt.find().loc[tablesIDs_to_export].source.unique()
+    sources = dt.get_inventory().loc[tablesIDs_to_export].source.unique()
     sourceMeta = dt.core.DB.sources.loc[sources]
     sourceMeta.to_csv(os.path.join(folder, "sources.csv"))
     zipObj = ZipFile(os.path.join(folder, fileName), "w")

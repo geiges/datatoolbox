@@ -895,3 +895,10 @@ if osIsWindows():
 
 if config.DEBUG:
     print("core loaded in {:2.4f} seconds".format(time.time() - tt))
+
+
+def link_main_package_methods(namespace, database_instance):
+    namespace["db"] = database_instance
+
+    for meth_name in config.exposed_DB_methods:
+        namespace[meth_name] = database_instance.__getattribute__(meth_name)
