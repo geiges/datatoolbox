@@ -65,7 +65,7 @@ def test_update_meta():
 def test_delete_table():
     dt.removeTable("Emissions|CO2|transport__Historic__XYZ_2020")
 
-    assert not dt.isAvailable(df.ID)
+    assert not dt.table_exists(df.ID)
 
 
 def test_commit_mutliple_tables():
@@ -85,12 +85,12 @@ def test_commit_mutliple_tables():
 def test_delete_mutliple_tables():
     dt.removeTables([df.ID, df2.ID])
 
-    assert not dt.isAvailable(df.ID)
-    assert not dt.isAvailable(df.ID)
+    assert not dt.table_exists(df.ID)
+    assert not dt.table_exists(df.ID)
 
 
 def test_delete_source():
-    dt.core.DB.removeSource("XYZ_2020")
+    dt.core.DB.remove_source("XYZ_2020")
 
 
 def test_findp():
@@ -207,7 +207,7 @@ def test_aux_stuff_db():
     info = dt.core.DB.sourceInfo(show_number_of_table=True)
     assert "n_tables" in info.columns
 
-    dt.core.DB.returnInventory()
+    dt.core.DB.get_inventory()
 
     assert len(dt.core.DB.findc(variable="Numbers|O")) == 1
 

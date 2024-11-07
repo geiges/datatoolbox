@@ -899,47 +899,6 @@ if config.DEBUG:
 
 def link_main_package_methods(namespace, database_instance):
     namespace["db"] = database_instance
-    namespace["commitTable"] = database_instance.commitTable
-    namespace["commitTables"] = database_instance.commitTables
 
-    namespace["updateTable"] = database_instance.updateTable
-    namespace["updateTables"] = database_instance.updateTables
-
-    namespace["removeTable"] = database_instance.removeTable
-    namespace["removeTables"] = database_instance.removeTables
-
-    namespace["findc"] = database_instance.findc
-    namespace["findp"] = database_instance.findp
-    namespace["finde"] = database_instance.finde
-    namespace["getTable"] = database_instance.getTable
-    namespace["getTables"] = database_instance.getTables
-    namespace["getTablesAvailable"] = database_instance.getTablesAvailable
-
-    namespace["isAvailable"] = database_instance._tableExists
-
-    namespace["sourceInfo"] = database_instance.sourceInfo
-    namespace["get_inventory"] = database_instance.returnInventory
-
-    namespace["validate_ID"] = database_instance.validate_ID
-    # writeMAGICC6ScenFile = tools.wr
-
-    # Source management
-    namespace["import_new_source_from_remote"] = (
-        database_instance.importSourceFromRemote
-    )
-
-    namespace["export_new_source_to_remote"] = database_instance.exportSourceToRemote
-    namespace["remove_source"] = database_instance.removeSource
-    namespace["push_source_to_remote"] = database_instance.push_source_to_remote
-    namespace["pull_source_from_remote"] = database_instance.pull_update_from_remote
-
-    # show available remote data sources
-    namespace["remote_sourceInfo"] = database_instance.remote_sourceInfo
-    namespace["available_remote_data_updates"] = (
-        database_instance.available_remote_data_updates
-    )
-
-    namespace["test_ssh_remote_connection"] = (
-        database_instance.test_ssh_remote_connection
-    )
-    namespace["checkout_source_version"] = database_instance.checkout_source_version
+    for meth_name in config.exposed_DB_methods:
+        namespace[meth_name] = database_instance.__getattribute__(meth_name)
