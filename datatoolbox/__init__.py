@@ -103,42 +103,10 @@ units = core.unit_registry
 
 # %% DATABASE
 if db_connected:
-    db = core.DB
-    commitTable = core.DB.commitTable
-    commitTables = core.DB.commitTables
-
-    updateTable = core.DB.updateTable
-    updateTables = core.DB.updateTables
-
-    removeTable = core.DB.removeTable
-    removeTables = core.DB.removeTables
-
-    findc = core.DB.findc
-    findp = core.DB.findp
-    finde = core.DB.finde
-    getTable = core.DB.getTable
-    getTables = core.DB.getTables
-    getTablesAvailable = core.DB.getTablesAvailable
-
-    isAvailable = core.DB._tableExists
-
-    sourceInfo = core.DB.sourceInfo
-    get_inventory = core.DB.returnInventory
-
-    validate_ID = core.DB.validate_ID
-    # writeMAGICC6ScenFile = tools.wr
-
-    # Source management
-    import_new_source_from_remote = core.DB.importSourceFromRemote
-    export_new_source_to_remote = core.DB.exportSourceToRemote
-    remove_source = core.DB.removeSource
-    push_source_to_remote = core.DB.push_source_to_remote
-    pull_source_from_remote = core.DB.pull_update_from_remote
-
-    # show available remote data sources
-    remote_sourceInfo = core.DB.remote_sourceInfo
-    available_remote_data_updates = core.DB.available_remote_data_updates
-    test_ssh_remote_connection = core.DB.test_ssh_remote_connection
+    # here some main database methods are exposed to the package level. See
+    # core.py for the linked methods. The mapping is done in a function to allow
+    # re-assignment if the database instance is changing, e.g. for testing purposes.
+    core.link_main_package_methods(locals(), core.DB)
 # %% TOOLS
 # Tools related to packages
 if config.DEBUG:
