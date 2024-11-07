@@ -170,7 +170,7 @@ class Database:
             if self.gitManager.check_if_online_repo_exists(source_ID):
                 raise (
                     Exception(
-                        f"Souce with name {source_ID} exists already online. Use dt.importSourceFromRemote() do create a local copy. Review the data and consider adding to the existing dataset"
+                        f"Souce with name {source_ID} exists already online. Use dt.import_new_source_from_remote() do create a local copy. Review the data and consider adding to the existing dataset"
                     )
                 )
             sourcePath = os.path.join(
@@ -295,9 +295,6 @@ class Database:
         tablePath = self._getTableFilePath(ID)
         self.remove_from_inventory(ID)
         self.gitManager.gitRemoveFile(source, tablePath)
-
-    def _tableExists(self, ID):
-        return ID in self.inventory.index
 
     def _updateTable(self, oldTableID, newDataTable):
         """
@@ -437,7 +434,7 @@ class Database:
         else:
             return self.sources.sort_index()
 
-    def returnInventory(self):
+    def get_inventory(self):
         """
         Returns a copy of the data base inventory.
         """
@@ -571,7 +568,7 @@ class Database:
         if config.logTables:
             core.LOG["tableIDs"].append(ID)
 
-        if self._tableExists(ID):
+        if self.table_exists(ID):
             # load table from database
 
             filePath = self._getTableFilePath(ID)
@@ -599,7 +596,7 @@ class Database:
                 try:
                     if config.DEBUG:
                         print("Trying to import source {}".format(source))
-                    self.importSourceFromRemote(source)
+                    self.import_new_source_from_remote(source)
 
                     print(
                         """###########################################################
@@ -609,7 +606,7 @@ class Database:
                         )
                     )
 
-                    if self._tableExists(ID):
+                    if self.table_exists(ID):
                         # load table from database
 
                         filePath = self._getTableFilePath(ID)
@@ -678,6 +675,23 @@ class Database:
 
         remote_sources_df = pd.read_csv(remote_repo_path, index_col=0)
         return remote_sources_df
+
+    def list_source_versions(self, source_ID: str):
+        """
+        Returns all available version of a given source
+
+        Parameters
+        ----------
+        source_ID : str
+            DESCRIPTION.
+
+        Returns
+        -------
+        TYPE
+            DESCRIPTION.
+
+        """
+        return self.gitManager._list_source_version(source_ID)
 
     def startLogTables(self):
         """
@@ -1028,16 +1042,8 @@ class Database:
         self._gitCommit("Table removed")
         self._reloadInventory()
 
-    def tableExist(self, tableID):
-        """
-        Method to test if table exists in the database
-
-        Input
-        -----
-        tableID : str
-        """
-
-        return self._tableExists(tableID)
+    def table_exists(self, ID):
+        return ID in self.inventory.index
 
     def isConsistentTable(self, datatable):
         """
@@ -1078,7 +1084,7 @@ class Database:
             )
         return True
 
-    def removeSource(self, sourceID):
+    def remove_source(self, sourceID):
         """
         Function to remove an entire source from the database.
         """
@@ -1095,7 +1101,7 @@ class Database:
     def test_ssh_remote_connection(self):
         return self.gitManager.test_ssh_remote_connection()
 
-    def importSourceFromRemote(self, remoteName):
+    def import_new_source_from_remote(self, remoteName):
         """
         This functions imports (git clone) a remote dataset and creates a local
         copy of it.
@@ -1116,7 +1122,7 @@ class Database:
         )
         self._gitCommit("imported " + remoteName)
 
-    def exportSourceToRemote(self, sourceID):
+    def export_new_source_to_remote(self, sourceID):
         """
         This function exports a new local dataset to the defind remote database.
 
@@ -1126,7 +1132,23 @@ class Database:
         self.gitManager.push_to_remote_datashelf(sourceID)
         print("export successful: ({})".format(config.DATASHELF_REMOTE + sourceID))
 
-    def checkout_source_version(self, sourceID, tag="latest"):
+    def checkout_source_version(self, sourceID: str, tag: str = "latest"):
+        """
+        Method to integrate a specific version of a source. Possible tags
+        are v1.0 and higher or "latest" for the most recent version.
+
+        Parameters
+        ----------
+        sourceID : str
+            DESCRIPTION.
+        tag : str, optional
+            DESCRIPTION. The default is "latest".
+
+        Returns
+        -------
+        None.
+
+        """
         # set source to tag
         hash = self.gitManager._checkout_git_version(sourceID, tag)
 
@@ -1146,7 +1168,7 @@ class Database:
     def push_source_to_remote(self, repoName, force=True):
         return self.gitManager.push_to_remote_datashelf(repoName, force)
 
-    def pull_update_from_remote(self, repoName):
+    def pull_source_from_remote(self, repoName):
         """
         Updates the local data repository by the newest version on the remote repository
 
@@ -1161,7 +1183,7 @@ class Database:
         None.
 
         """
-        new_inventory = self.gitManager.pull_update_from_remote(
+        new_inventory = self.gitManager.pull_source_from_remote(
             repoName, self.inventory
         )
         self.inventory = new_inventory
@@ -1774,12 +1796,12 @@ class GitRepository_Manager:
         origin.fetch()
         branch.set_tracking_branch(origin.refs[0])
 
-    def list_source_version(self, source_ID: str):
+    def _list_source_version(self, source_ID: str):
         repo = self[source_ID]
         tags = sorted(repo.tags, key=lambda t: t.commit.committed_datetime)
         # latest_tag = tags[-1]
 
-        return tags
+        return [str(x).split("/")[-1] for x in tags]
 
     def create_new_source_tag(self, source_ID: str):
         self._update_remote_sources(source_ID)
@@ -1866,7 +1888,7 @@ class GitRepository_Manager:
         else:
             print(f"Connection failed with exit code {retcode}")
 
-    def pull_update_from_remote(self, repoName, old_inventory):
+    def pull_source_from_remote(self, repoName, old_inventory):
         """
         This function used git pull an updated remote source dataset to the local
         database.
