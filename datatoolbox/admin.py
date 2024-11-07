@@ -444,30 +444,6 @@ def _create_test_tables():
     dt.commitTable(fives, "add second table", sourceMeta)
 
 
-def _re_link_functions(dt):
-    dt.commitTable = dt.core.DB.commitTable
-    dt.commitTables = dt.core.DB.commitTables
-
-    dt.updateTable = dt.core.DB.updateTable
-    dt.updateTables = dt.core.DB.updateTables
-
-    dt.removeTable = dt.core.DB.removeTable
-    dt.removeTables = dt.core.DB.removeTables
-
-    dt.findc = dt.core.DB.findc
-    dt.findp = dt.core.DB.findp
-    dt.find = dt.core.DB.findc
-    dt.finde = dt.core.DB.finde
-    dt.getTable = dt.core.DB.getTable
-    dt.getTables = dt.core.DB.getTables
-    dt.getTablesAvailable = dt.core.DB.getTablesAvailable
-
-    dt.isAvailable = dt.core.DB._tableExists
-    dt.validate_ID = dt.core.DB.validate_ID
-    dt.sourceInfo = dt.core.DB.sourceInfo
-    dt.get_inventory = dt.core.DB.returnInventory
-
-
 def open_config_file():
     filepath = os.path.join(config.CONFIG_DIR, "personal.py")  #
 
@@ -539,6 +515,7 @@ def switch_database_to_testing(force_new_DB=False):
     config.SOURCE_FILE = os.path.join(sandboxPath, "sources.csv")
     dt.core.DB = dt.database.Database()
 
-    _re_link_functions(dt)
+    # _re_link_functions(dt)
+    dt.core.link_main_package_methods(dt.__dict__, dt.core.DB)
     _create_test_tables()
     dt.core.DB.gitManager._init_remote_repo()

@@ -49,7 +49,7 @@ def test_identify_country():
 def test_graph_from_search():
     from datatoolbox.util import plot_query_as_graph
 
-    res = dt.find(source="Numbers_2020")
+    res = dt.finde(source="Numbers_2020")
     plot_query_as_graph(res)
 
 
@@ -58,7 +58,7 @@ def test_graph_from_search():
 
 @auto_close_plot_deco
 def test_graph_integration():
-    dt.find(source="Numbers_2020").graph()
+    dt.finde(source="Numbers_2020").graph()
 
 
 # if __name__ == '__main__':

@@ -79,7 +79,33 @@ SOURCE_META_FIELDS = [
     "tag",
 ]
 
-
+exposed_DB_methods = [
+    "commitTable",
+    "commitTables",
+    "updateTable",
+    "updateTables",
+    "removeTable",
+    "removeTables",
+    "findc",
+    "findp",
+    "finde",
+    "getTable",
+    "getTables",
+    "getTablesAvailable",
+    "table_exists",
+    "sourceInfo",
+    "get_inventory",
+    "validate_ID",
+    "import_new_source_from_remote",
+    "export_new_source_to_remote",
+    "remove_source",
+    "push_source_to_remote",
+    "pull_source_from_remote",
+    "remote_sourceInfo",
+    "available_remote_data_updates",
+    "test_ssh_remote_connection",
+    "checkout_source_version",
+]
 # %% Personal setup
 if not os.path.isfile(os.path.join(CONFIG_DIR, "personal.py")):
     from .admin import create_initial_config, _create_empty_datashelf
