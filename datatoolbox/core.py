@@ -927,6 +927,7 @@ def link_main_package_methods(namespace, database_instance):
     namespace["import_new_source_from_remote"] = (
         database_instance.importSourceFromRemote
     )
+
     namespace["export_new_source_to_remote"] = database_instance.exportSourceToRemote
     namespace["remove_source"] = database_instance.removeSource
     namespace["push_source_to_remote"] = database_instance.push_source_to_remote
@@ -937,6 +938,7 @@ def link_main_package_methods(namespace, database_instance):
     namespace["available_remote_data_updates"] = (
         database_instance.available_remote_data_updates
     )
+
     namespace["test_ssh_remote_connection"] = (
         database_instance.test_ssh_remote_connection
     )

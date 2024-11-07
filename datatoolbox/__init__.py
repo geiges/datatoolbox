@@ -8,7 +8,6 @@ It contains the following features:
     Augumented pandas DataFrames adding meta data,
     Automatic unit conversion and table based computations
     ID based data structure
-    Code templates (see templates.py)
     Package specific helper functions (see: tools/)
 
 Authors: Andreas Geiges
@@ -113,9 +112,6 @@ if config.DEBUG:
     tt = time.time()
 
 tools = core.LazyLoader("tools", globals(), "datatoolbox.tools")
-
-
-# insertDataIntoExcelFile = io.insertDataIntoExcelFile
 
 
 # %% UNITS
