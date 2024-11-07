@@ -942,3 +942,4 @@ def link_main_package_methods(namespace, database_instance):
     namespace["test_ssh_remote_connection"] = (
         database_instance.test_ssh_remote_connection
     )
+    namespace["checkout_source_version"] = database_instance.checkout_source_version
