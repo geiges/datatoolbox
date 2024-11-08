@@ -9,7 +9,7 @@ minversion = 6.8
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-r -s -v --durations=0"
+#addopts = "-r -s -v --durations=0"
 cache_dir = ".cache/pytest_cache"
 
 [tool.coverage.run]
