@@ -71,9 +71,9 @@ if config.DEBUG:
 
 from . import admin as admin
 
-tt = time.time()
+# tt = time.time()
 
-print("Utils loaded in {:2.4f} seconds".format(time.time() - tt))
+# print("Utils loaded in {:2.4f} seconds".format(time.time() - tt))
 
 
 # %% DATA STRUCTURES

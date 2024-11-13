@@ -23,6 +23,5 @@ pint_xarray.accessors.default_registry = unit_registry.ur
 
 # from . import pyam
 
-
 if _config.DEBUG:
     print("Tools initialised in {:2.4f} seconds".format(_time.time() - tt))
