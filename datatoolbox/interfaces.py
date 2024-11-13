@@ -6,10 +6,7 @@ Created on Tue Mar 19 09:58:27 2019
 @author: Andreas Geiges
 """
 
-import numpy as np
 from .data_structures import Datatable, TableSet
-from . import config
-import os
 import pandas as pd
 
 # from . import core
@@ -425,7 +422,6 @@ def read_long_table(longDf, relationList):
     The relationList maps which variable name is mapped to which output table.
     """
     import datatoolbox as dt
-    import pandas as pd
 
     requiredColumns = set(
         ["model", "scenario", "region", "variable", "unit", "value", "year"]
@@ -472,8 +468,7 @@ def read_long_table(longDf, relationList):
 
 # matlab = _matlab()
 # emission_module = _EmissionModulePIK()
-if config.AVAILABLE_XARRAY:
-    xarray = _Xarray()
+xarray = _Xarray()
 
 pyam = IAMC_PYAM()
 

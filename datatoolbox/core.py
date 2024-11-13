@@ -11,23 +11,36 @@ from __future__ import absolute_import
 from __future__ import division
 from __future__ import print_function
 
+from . import config
+
+print = config.print
+
 import time
 
 tt = time.time()
 
 import re
+
+np_pd_t = time.time()
 import numpy as np
 import pandas as pd
 
-from . import config
+if config.DEBUG:
+    print(
+        "└-- pandas and n umpy imported in {:2.4f} seconds".format(
+            time.time() - np_pd_t
+        )
+    )
+
 
 from . import naming_convention
 
 pix_tt = time.time()
-import pandas_indexing as pix
 
 if config.DEBUG:
-    print("└-- pandas indexing import in {:2.4f} seconds".format(time.time() - pix_tt))
+    print(
+        "└-- pandas indexing imported in {:2.4f} seconds".format(time.time() - pix_tt)
+    )
 
 # import pint
 
@@ -59,6 +72,9 @@ class LazyLoader(types.ModuleType):
         self._warning = warning
 
         super(LazyLoader, self).__init__(name)
+
+        if config.DEBUG:
+            self._load()
 
     def _load(self):
         """Load the module and insert it into the parent's globals."""
