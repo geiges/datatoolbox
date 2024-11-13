@@ -72,8 +72,7 @@ class Datatable(pd.DataFrame):
         except Exception:
             self.ID = None
 
-        if config.AVAILABLE_XARRAY:
-            self.to_xarray = self._to_xarray
+        self.to_xarray = self._to_xarray
 
         self.columns.name = config.DATATABLE_COLUMN_NAME
         self.index.name = config.DATATABLE_INDEX_NAME
@@ -308,8 +307,12 @@ class Datatable(pd.DataFrame):
             attrs=self.meta,
         )
 
-    def _update_meta(self):
-        self.meta = core._update_meta(self.meta)
+    def _update_meta(self, new_meta=None):
+        if new_meta is None:
+            new_meta = self.meta
+        self.meta = core._update_meta(new_meta)
+
+        return self
 
     # public methods
 
@@ -1510,8 +1513,6 @@ class TableSet(dict):
                 )
             )
 
-        if not config.AVAILABLE_XARRAY:
-            raise (BaseException("module xarray not available"))
         return to_XDataArray(self, dimensions)
 
     def to_xset(self, dimensions=["region", "time"]):
@@ -1530,8 +1531,7 @@ class TableSet(dict):
 
         """
         dimensions = ["region", "time"]
-        if not config.AVAILABLE_XARRAY:
-            raise (BaseException("module xarray not available"))
+
         return to_XDataSet(self, dimensions)
 
     def to_list(self):

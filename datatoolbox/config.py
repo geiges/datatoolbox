@@ -134,25 +134,18 @@ else:
 
     TEST_ENV = False
 
-AVAILABLE_XARRAY = True
-AVAILABLE_DOCX = True
-# try:
-#     import xarray as xr
 
-#     AVAILABLE_XARRAY = True
-# except:
+if DEBUG:
+    from datetime import datetime
 
-#     AVAILABLE_XARRAY = False
-#     if DEBUG:
-#         print('xarray not available: Use "pip install xarray" to install')
-# try:
-#     import docx
+    old_print = print
 
-#     AVAILABLE_DOCX = True
-# except:
-#     AVAILABLE_DOCX = False
-#     if DEBUG:
-#         print('python-docx not available: Use "pip install python-docx" to install')
+    def timestamped_print(*args, **kwargs):
+        old_print(datetime.now(), *args, **kwargs)
+
+    print = timestamped_print
+else:
+    print = print
 
 
 META_DECLARATION = "### META ###\n"

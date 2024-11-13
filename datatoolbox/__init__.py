@@ -29,6 +29,8 @@ import os
 tt = time.time()
 from . import config
 
+print = config.print
+
 print("Config initialised in {:2.4f} seconds".format(time.time() - tt))
 tt = time.time()
 from . import core
@@ -69,10 +71,9 @@ if config.DEBUG:
 
 from . import admin as admin
 
-tt = time.time()
-import pint
+# tt = time.time()
 
-print("Utils loaded in {:2.4f} seconds".format(time.time() - tt))
+# print("Utils loaded in {:2.4f} seconds".format(time.time() - tt))
 
 
 # %% DATA STRUCTURES
@@ -93,8 +94,8 @@ if config.DEBUG:
 from .sets import SCENARIOS, REGIONS, PATHWAYS
 
 # %% indexing
-
 from . import indexing as idx
+
 
 # %% UNITS
 

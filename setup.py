@@ -1,11 +1,8 @@
 #!/usr/bin/env python
 from __future__ import print_function
 
-import os
-import sys
-import subprocess
 
-from setuptools import setup, find_packages
+from setuptools import setup
 
 
 # find_packages(exclude=['*personal.py', ])
@@ -65,6 +62,7 @@ def main():
             "xarray",
             "deprecated",
             "treelib",
+            "xlsxwriter",
         ],
     }
     rtn = setup(**setup_kwargs)
