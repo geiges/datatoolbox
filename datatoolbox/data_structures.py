@@ -307,8 +307,12 @@ class Datatable(pd.DataFrame):
             attrs=self.meta,
         )
 
-    def _update_meta(self):
-        self.meta = core._update_meta(self.meta)
+    def _update_meta(self, new_meta=None):
+        if new_meta is None:
+            new_meta = self.meta
+        self.meta = core._update_meta(new_meta)
+
+        return self
 
     # public methods
 

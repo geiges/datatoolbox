@@ -100,7 +100,7 @@ newest version.
 ```
 dt.list_source_versions(source_ID)
 
-checkout_source_version(source_ID: tag = "v1.0")
+dt.checkout_source_version(source_ID: tag = "v1.0")
 
-checkout_source_version(ssource_ID str, tag = "latest")
+dt.checkout_source_version(ssource_ID str, tag = "latest")
 ```

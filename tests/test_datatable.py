@@ -6,11 +6,12 @@ Created on Wed May  6 09:30:40 2020
 @author: ageiges
 """
 
+import os
 import datatoolbox as dt
 import numpy as np
 from pandas.testing import assert_frame_equal
 import pandas as pd
-from util_for_testing import df1
+from util_for_testing import df1, df3
 
 
 def test_reduction():
@@ -324,3 +325,33 @@ def test_slim_index():
 
     slim_df = dt.indexing.slim_index(dt.Datatable(test_df))
     assert "Emissions|CO2" == slim_df.meta["variable"]
+
+
+def test_html_repr():
+    df1._repr_html_()
+
+
+def test_update_meta():
+    df_test = df1.copy()
+
+    update_meta_dict = {"variable": "New value"}
+    df_test._update_meta(update_meta_dict)
+
+    assert df_test.meta["variable"] == update_meta_dict["variable"]
+
+
+def test_add_from_pandas():
+    df_test = df1.copy()
+    df_test.meta["unit"] = "m"
+    df_test3 = df3.copy()
+    df_test3.meta["unit"] = "m"
+
+    summed_df = df_test.add(df_test3)
+
+    assert all((summed_df == df_test + df_test3) | summed_df.isna())
+
+
+def getTableFilePath():
+    tableID = dt.get_inventory().index[0]
+    table = dt.getTable(tableID)
+    assert os.path.exists(table.getTableFilePath())
