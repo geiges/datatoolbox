@@ -91,8 +91,10 @@ if config.DEBUG:
 # %% SETS
 # Predefined sets for regions and scenrarios
 
+from .sets import SCENARIOS, REGIONS, PATHWAYS
 
 # %% indexing
+from . import indexing as idx
 
 
 # %% UNITS
