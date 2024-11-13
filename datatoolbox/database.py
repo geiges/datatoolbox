@@ -35,12 +35,7 @@ from .data_structures import Datatable, TableSet, read_csv
 if config.DEBUG:
     print("Data structures loaded in {:2.4f} seconds".format(time.time() - tt3))
 
-# from . import mapping as mapp
-# from . import io_tools as io
-# from . import util
 util = core.LazyLoader("util", globals(), "datatoolbox.util")
-io_tools = core.LazyLoader("io_tools", globals(), "datatoolbox.io_tools")
-
 
 from tabulate import tabulate
 

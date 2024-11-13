@@ -29,6 +29,8 @@ import os
 tt = time.time()
 from . import config
 
+print = config.print
+
 print("Config initialised in {:2.4f} seconds".format(time.time() - tt))
 tt = time.time()
 from . import core
@@ -70,14 +72,12 @@ if config.DEBUG:
 from . import admin as admin
 
 tt = time.time()
-import pint
 
 print("Utils loaded in {:2.4f} seconds".format(time.time() - tt))
 
 
 # %% DATA STRUCTURES
 tt3 = time.time()
-from .data_structures import Datatable, TableSet, DataSet, read_csv
 
 if config.DEBUG:
     print("Data structures loaded in {:2.4f} seconds".format(time.time() - tt3))
@@ -90,11 +90,9 @@ if config.DEBUG:
 # %% SETS
 # Predefined sets for regions and scenrarios
 
-from .sets import SCENARIOS, REGIONS, PATHWAYS
 
 # %% indexing
 
-from . import indexing as idx
 
 # %% UNITS
 
