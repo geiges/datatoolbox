@@ -25,8 +25,42 @@ if the same data is switching between historic values to  for example a projecti
 indicated in the meta data as different scenarios (historic vs projection), however, the user
 itself is adviced to maintain the useful level of consistency. 
 
+## 2) Main repository of the datashelf
+The main reposity of the datashelf follows roughtly the following data structure:
+```
+.
+├── database
+│   └── [.. indicidual sources ..]
+│   └── [.. indicidual sources ..]
+├── inventory.csv
+├── mappings
+│   ├── continent.csv
+│   ├── country_codes.csv
+│   └── regions.csv
+├── rawdata
+├── remote_sources
+│   └── source_states.csv
+└── sources.csv
+```
+The subfolder "database" does contain folder with indiviual data sources (see next section),
+that are combined to one locally available database. For this, the file "sources.csv" does
+contain all information about the locally added sources, which includes the meta data of the 
+individual sources, the version of the source and its expected git hash.
+The "inventory.csv" does contain all tables from all sourcess combined and is used when searching
+for specific tables. Each time a source is added, changed or removed, the inventory.csv is updated
+to represent the new current database state. Each state is tracked via git commits and.
 
-## 2) Organising data in individual sources (data sets)
+When using data from the datashelf, datatoolbox verifies that the individual 
+database git states do match the once listed in the overall repository. Thus, some 
+incidence, local changes or bug might break the consistency of the databases . The following
+issues might arries that will make datatoolbox stop working or prevent access to individual 
+data sources:
+- Uncommited changes in the main repository or individual source repositories
+- Different git hash of a local data source than in the main sources.csv
+- Errorenous table meta in "inventory.csv"
+
+
+## 3) Organising data in individual sources (data sets)
 Data sets (including all data from on souce and release)  are organized as sources in datatoolbox. Each data set
 can contrain an arbitrary number of datatables reflecting different variables and scenario combinations.
 In the background, datatoolbox does create a git repository for each new source, that has its own meta data,
@@ -104,3 +138,14 @@ dt.checkout_source_version(source_ID: tag = "v1.0")
 
 dt.checkout_source_version(ssource_ID str, tag = "latest")
 ```
+
+In general, datatoolbox is envisioned that no manual changes in the data folder is 
+required by the user. Even more, datatoolbox checking that the database is in a
+healthy state, to ensure that compuations that rely on data from the database
+are reproducable. In order to to this, datatoolbox will raise Exceptions in
+serveral occations:
+ - Local changes in the main repository
+
+
+
+
