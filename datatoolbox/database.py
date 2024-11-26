@@ -8,24 +8,21 @@ setup
 import time
 
 tt = time.time()
-import os
-import git
-import tqdm
-
 import copy
-import types
-
-from threading import Thread
+import os
+import shutil
 import traceback
+import types
 from collections import defaultdict
 from pathlib import Path
-import shutil
+from threading import Thread
 
-import pandas as pd
+import git
 import numpy as np
+import pandas as pd
+import tqdm
 
-from . import config
-from . import core
+from . import config, core
 
 tt3 = time.time()
 # DATA STRUCTURES
@@ -751,8 +748,8 @@ class Database:
         """
         Function to save a list of tables to disk as csv files.
         """
-        from shutil import copyfile
         import os
+        from shutil import copyfile
 
         for ID in IDList:
             pathToFile = self._getTableFilePath(ID)

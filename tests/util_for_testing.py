@@ -6,9 +6,10 @@ Created on Tue Jun  2 13:57:46 2020
 @author: ageiges
 """
 
-import numpy as np
-import datatoolbox as dt
 import matplotlib.pyplot as plt
+import numpy as np
+
+import datatoolbox as dt
 
 # %% Datatables for testing
 data = np.asarray(
@@ -140,6 +141,7 @@ df_datetime = dt.Datatable(
     index=["TUN", "DEU", "FRA", "GBR"],
 )
 from datatoolbox.data_structures import interpolate
+
 # print(interpolate(df_datetime).values)
 
 # %% matplotlib testing helper#

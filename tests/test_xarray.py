@@ -6,10 +6,12 @@ Created on Tue Oct 27 12:23:20 2020
 @author: ageiges
 """
 
-import datatoolbox as dt
+import os
+
 import numpy as np
 import pandas as pd
-import os
+
+import datatoolbox as dt
 
 
 def test_import():

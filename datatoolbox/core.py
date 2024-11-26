@@ -7,9 +7,7 @@ in various locations and tools.
 @author: Andreas Geiges
 """
 
-from __future__ import absolute_import
-from __future__ import division
-from __future__ import print_function
+from __future__ import absolute_import, division, print_function
 
 from . import config
 
@@ -44,12 +42,11 @@ if config.DEBUG:
 
 # import pint
 
-from copy import copy
-from treelib import Tree as _Tree
-
 import importlib
 import types
+from copy import copy
 
+from treelib import Tree as _Tree
 
 if config.DEBUG:
     print("└-- Core import in {:2.4f} seconds".format(time.time() - tt))
@@ -124,8 +121,9 @@ class Unit_Registry:
     def __getattribute__(self, name):
         if name == "ur" not in self.__dict__:
             import pint
-            from datatoolbox import config
             from openscm_units import unit_registry as ur
+
+            from datatoolbox import config
 
             # Pint unit handling
 

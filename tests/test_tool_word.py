@@ -6,11 +6,13 @@ Created on Tue Aug 18 13:57:45 2024
 @author: ageiges
 """
 
-import datatoolbox as dt
+import os
+
+import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-import os
-import matplotlib.pyplot as plt
+
+import datatoolbox as dt
 
 wt = dt.tools.word
 

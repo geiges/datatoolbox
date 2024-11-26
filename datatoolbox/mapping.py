@@ -9,11 +9,10 @@ Created on Fri Mar 29 10:16:36 2019
 import os
 import re
 
-
 import numpy as np
 import pandas as pd
-from . import config as conf
 
+from . import config as conf
 
 special_regions = list()
 

@@ -7,11 +7,12 @@ Created on Wed Oct 16 08:49:32 2024
 """
 
 import numpy as np
-from datatoolbox import mapping as mapp
 import pandas_indexing as pix
 
 # %% import functionality from pandas_indexing
 from pandas_indexing import isin, ismatch
+
+from datatoolbox import mapping as mapp
 
 
 def convert_idx_string_to_iso(index, iso_type="alpha3"):

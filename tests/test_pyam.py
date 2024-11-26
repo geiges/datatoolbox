@@ -6,13 +6,16 @@ Created on Tue Oct 27 12:23:20 2020
 @author: ageiges
 """
 
-import datatoolbox as dt
+import os
+
 import numpy as np
 import pandas as pd
-import os
+from util_for_testing import df
+
+import datatoolbox as dt
+
 # import pandas.testing as npt
 
-from util_for_testing import df
 
 dt.admin.switch_database_to_testing(force_new_DB=True)
 

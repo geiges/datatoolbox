@@ -7,10 +7,10 @@ Created on Fri Apr 22 14:49:27 2022
 """
 
 import copy
-import datatoolbox as dt
 
 from util_for_testing import df, df2, sourceMeta
 
+import datatoolbox as dt
 from datatoolbox.tools import html
 
 

@@ -9,24 +9,20 @@ and years as columns. It uses meta data and provides full unit handling
 by any computations using datatables.
 """
 
-import pandas as pd
+import ast
+import os
+import traceback
+from collections.abc import Iterable
+from copy import copy, deepcopy
+from time import time
+
 import matplotlib.pylab as plt
 import numpy as np
+import pandas as pd
 import xarray as xr
 
-from copy import copy, deepcopy
-import ast
-from . import core
-from . import indexing
-from . import config
-import traceback
-from . import util
-import os
-from collections.abc import Iterable
-
 # from . import tools
-from . import converters
-from time import time
+from . import config, converters, core, indexing, util
 
 pint = core.LazyLoader("pint", globals(), "pint")
 
@@ -2350,8 +2346,8 @@ def interpolate(datatable: Datatable, method: str = "linear"):
     datatable = copy(datatable)
 
     if method == "linear":
-        from scipy import interpolate
         import numpy as np
+        from scipy import interpolate
 
         if pd.api.types.is_datetime64_any_dtype(datatable.columns.dtype):
             xData = (

@@ -6,12 +6,14 @@ Created on Thu May 28 19:56:03 2020
 @author: ageiges
 """
 
-import os
 import copy
-import pytest
-import datatoolbox as dt
+import os
+
 import pandas as pd
-from util_for_testing import df, df2, sourceMeta, df_empty
+import pytest
+from util_for_testing import df, df2, df_empty, sourceMeta
+
+import datatoolbox as dt
 
 os.environ["PYTEST_VERSION"] = "1"
 

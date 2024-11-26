@@ -7,18 +7,21 @@ Created on Fri May 15 12:01:06 2020
 """
 
 import os
-import pandas as pd
 import platform
+
 import git
-import os
+import pandas as pd
 
 OS = platform.system()
+import shutil
+import subprocess
+
+import git
+
+import datatoolbox as dt
+
 # from . import config
 from datatoolbox import config
-import git
-import shutil
-import datatoolbox as dt
-import subprocess
 
 
 def create_empty_datashelf(path_to_datashelf, force_new=False):
@@ -273,8 +276,8 @@ def _create_empty_datashelf(
     Private function to create empty datashelf without propper
     init of config
     """
-    from pathlib import Path
     import os
+    from pathlib import Path
 
     path = Path(path_to_datashelf)
 
@@ -317,7 +320,7 @@ def _open_dialog_for_user():
     # Linux
     if OS == "Linux":
         import tkinter as tk
-        from tkinter import simpledialog, filedialog
+        from tkinter import filedialog, simpledialog
 
         ROOT = tk.Tk()
         ROOT.withdraw()

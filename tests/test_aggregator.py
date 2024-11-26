@@ -7,6 +7,7 @@ Created on Thu Jul 25 11:04:10 2024
 """
 
 import pandas as pd
+
 from datatoolbox import core
 
 sectors = ["IPC0", "IPC1", "IPC2", "IPC1a", "IPC2a", "IPC1b", "IPC2b"]

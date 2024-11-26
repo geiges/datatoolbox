@@ -108,7 +108,7 @@ exposed_DB_methods = [
 ]
 # %% Personal setup
 if not os.path.isfile(os.path.join(CONFIG_DIR, "personal.py")):
-    from .admin import create_initial_config, _create_empty_datashelf
+    from .admin import _create_empty_datashelf, create_initial_config
 
     modulePath = os.path.dirname(__file__) + "/"
     CRUNCHER, PATH_TO_DATASHELF, DB_READ_ONLY, DEBUG = create_initial_config(

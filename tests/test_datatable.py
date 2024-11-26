@@ -7,11 +7,13 @@ Created on Wed May  6 09:30:40 2020
 """
 
 import os
-import datatoolbox as dt
+
 import numpy as np
-from pandas.testing import assert_frame_equal
 import pandas as pd
+from pandas.testing import assert_frame_equal
 from util_for_testing import df1, df3
+
+import datatoolbox as dt
 
 
 def test_reduction():

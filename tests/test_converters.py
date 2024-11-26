@@ -7,9 +7,10 @@ Created on Fri Apr 22 14:48:08 2022
 """
 
 import copy
-import datatoolbox as dt
 
 from util_for_testing import df, df2, sourceMeta
+
+import datatoolbox as dt
 
 dt.admin.switch_database_to_testing()
 

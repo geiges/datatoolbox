@@ -6,10 +6,10 @@ Created on Tue Dec 17 09:42:44 2019
 @author: ageiges
 """
 
-from deprecated import deprecated as _deprecated
-
 ####### SETS
 import pandas as pd
+from deprecated import deprecated as _deprecated
+
 from . import config
 
 

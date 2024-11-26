@@ -6,12 +6,14 @@ Created on Tue Aug 18 13:57:45 2020
 @author: ageiges
 """
 
-import datatoolbox as dt
+import os
+
+import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-import os
-import matplotlib.pyplot as plt
 from util_for_testing import auto_close_plot_deco
+
+import datatoolbox as dt
 
 # %%
 dt.admin.switch_database_to_testing()

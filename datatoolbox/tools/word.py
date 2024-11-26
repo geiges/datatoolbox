@@ -10,22 +10,19 @@ Created on Wed May 19 09:49:33 2021
 Optional toosl for the automatic creation of word documents
 """
 import os
-import matplotlib.pyplot as plt
-import pandas as pd
-
-import docx
-
-# from docx import Document
-from docx.shared import Inches
-from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_COLOR_INDEX
-
-import numpy as np
-from PIL import ImageColor, Image
-from docx.shared import RGBColor, Pt
-from docx.oxml.ns import nsdecls
-from docx.oxml import parse_xml
 from shutil import copyfile
 
+import docx
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_COLOR_INDEX
+from docx.oxml import parse_xml
+from docx.oxml.ns import nsdecls
+
+# from docx import Document
+from docx.shared import Inches, Pt, RGBColor
+from PIL import Image, ImageColor
 
 # %% Defintions
 alignments = {

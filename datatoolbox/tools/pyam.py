@@ -8,9 +8,10 @@ Created on Fri Nov 12 09:14:25 2021
 
 # import pyam
 import pandas as pd
-import xarray as xr
-from datatoolbox import util, data_structures
 import tqdm
+import xarray as xr
+
+from datatoolbox import data_structures, util
 
 
 def _filter(data, level=None, regex=False, **filters):
@@ -65,6 +66,7 @@ def read_partial(filename, **filters):
 
 
 from datatoolbox.data_structures import _pack_dimensions
+
 # from data_structures
 # def _pack_dimensions(index, meta=None, **stacked_dims):
 #     packed_labels = {}

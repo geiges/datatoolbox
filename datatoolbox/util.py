@@ -6,28 +6,22 @@ Created on Wed May  8 11:25:15 2019
 @author: Andreas Geiges
 """
 
+import logging
 import os
 import sys
-import networkx as nx
 from functools import reduce
 from operator import and_
-
-import pandas as pd
-import numpy as np
-from typing import Union, Iterable
-
-import logging
-
-import datatoolbox as dt
-from datatoolbox import mapping as mapp
-from datatoolbox import core
-from datatoolbox import config
-from datatoolbox import data_structures
+from typing import Iterable, Union
 
 import matplotlib.pylab as plt
-
+import networkx as nx
+import numpy as np
+import pandas as pd
 import tqdm
 
+import datatoolbox as dt
+from datatoolbox import config, core, data_structures
+from datatoolbox import mapping as mapp
 
 logger = logging.getLogger(__name__)
 
@@ -179,8 +173,8 @@ def zipExport(fileName, tablesIDs_to_export=None):
 
 
 def update_DB_from_zip(filePath):
-    from zipfile import ZipFile
     import shutil
+    from zipfile import ZipFile
 
     zf = ZipFile(filePath, "r")
 

@@ -6,10 +6,10 @@ Created on Thu May 14 19:43:58 2020
 @author: ageiges
 """
 
-import datatoolbox as dt
 import numpy as np
 import pandas as pd
 
+import datatoolbox as dt
 
 metaDict = {
     "source": "TEST",

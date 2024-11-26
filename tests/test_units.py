@@ -1,6 +1,6 @@
-import datatoolbox as dt
-
 import numpy.testing as npt
+
+import datatoolbox as dt
 
 
 def test_register_units():

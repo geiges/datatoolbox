@@ -33,9 +33,10 @@ def _HTML_with_style(df, style=None, random_id=None):
     Generates HTML code based on a dataframe using a given styple format
     """
 
-    from IPython.display import HTML
-    import numpy as np
     import re
+
+    import numpy as np
+    from IPython.display import HTML
 
     df_html = df.to_html(escape=False)
 

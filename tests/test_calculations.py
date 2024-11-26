@@ -1,6 +1,7 @@
-import datatoolbox as dt
 import numpy as np
 import numpy.testing as npt
+
+import datatoolbox as dt
 
 # %%
 

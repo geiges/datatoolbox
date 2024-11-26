@@ -6,15 +6,17 @@ Created on Tue Nov 16 10:43:55 2021
 @author: ageiges
 """
 
+from time import time
+
 import numpy as np
 import pandas as pd
 import xarray as xr
 
 # import pyam
 from tqdm import tqdm
-from datatoolbox import config
-from time import time
+
 import datatoolbox as dt
+from datatoolbox import config
 
 
 # %% private functions

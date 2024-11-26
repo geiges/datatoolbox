@@ -5,15 +5,15 @@ Created on Wed Feb 17 11:07:40 2021
 
 @author: ageiges
 """
+
 import os
 import shutil
 
 # import config
 
 
-#%% patch 0.4.5
+# %% patch 0.4.5
 def patch_045_update_personal_config(personal):
-
     MODULE_PATH = os.path.dirname(__file__)
 
     fin = open(os.path.join(MODULE_PATH, "settings", "personal.py"), "r")
@@ -40,7 +40,7 @@ def patch_045_update_personal_config(personal):
     return personal
 
 
-#%% patch 0.4.7
+# %% patch 0.4.7
 def patch_047_move_config_file():
     from appdirs import user_data_dir
 
@@ -49,7 +49,7 @@ def patch_047_move_config_file():
     CONFIG_DIR = user_data_dir(appname, appauthor)
 
     if os.path.isfile(
-        os.path.join(os.path.dirname(__file__), 'settings', "personal.py")
+        os.path.join(os.path.dirname(__file__), "settings", "personal.py")
     ):
         print("Old configuration exists: APPLYING PATCH 47")
 
@@ -67,7 +67,7 @@ def patch_047_move_config_file():
         shutil.rmtree(os.path.join(os.path.dirname(__file__), "settings"))
 
 
-#%% patch 0.5
+# %% patch 0.5
 # def patch_050_source_tracking(personal):
 #     from appdirs import user_data_dir
 
@@ -107,8 +107,8 @@ def patch_050_update_sources_csv(coreDB):
         coreDB.sources.loc[sourceID, "tag"] = tag
     coreDB._gitCommit("update sources by patch for v0.50")
 
-    from .database import GitRepository_Manager
     from . import config
+    from .database import GitRepository_Manager
 
     coreDB.gitManager = GitRepository_Manager(config)
     coreDB.INVENTORY_PATH = os.path.join(coreDB.path, "inventory.csv")

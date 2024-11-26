@@ -6,12 +6,15 @@ Created on Tue Mar 19 09:58:27 2019
 @author: Andreas Geiges
 """
 
-from .data_structures import Datatable, TableSet
 import pandas as pd
+
+# %%  Xarray
+from datatoolbox import data_structures
+
+from .data_structures import Datatable, TableSet
 
 # from . import core
 from .util import isin
-
 
 # class _MAGGIC6:
 #     def read_MAGICC6_ScenFile(fileName, **kwargs):
@@ -284,9 +287,6 @@ from .util import isin
 
 #         data = loadmat(file_path, struct_as_record=False, squeeze_me=True)
 #         return _check_vars(data)
-
-# %%  Xarray
-from datatoolbox import data_structures
 
 
 class _Xarray:

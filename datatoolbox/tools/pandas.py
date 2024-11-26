@@ -7,10 +7,10 @@ Created on Tue Dec 22 09:34:50 2020
 """
 
 import numpy as np
-
-from datatoolbox.util import identifyCountry
-from datatoolbox import mapping as mapp
 from pandas_indexing import isin
+
+from datatoolbox import mapping as mapp
+from datatoolbox.util import identifyCountry
 
 
 def addCountryNames(table, as_index=False):

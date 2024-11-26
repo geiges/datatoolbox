@@ -78,7 +78,7 @@ from . import admin as admin
 
 # %% DATA STRUCTURES
 tt3 = time.time()
-from .data_structures import Datatable, TableSet, DataSet, read_csv
+from .data_structures import DataSet, Datatable, TableSet, read_csv
 
 if config.DEBUG:
     print("Data structures loaded in {:2.4f} seconds".format(time.time() - tt3))
@@ -91,11 +91,9 @@ if config.DEBUG:
 # %% SETS
 # Predefined sets for regions and scenrarios
 
-from .sets import SCENARIOS, REGIONS, PATHWAYS
-
 # %% indexing
 from . import indexing as idx
-
+from .sets import PATHWAYS, REGIONS, SCENARIOS
 
 # %% UNITS
 
