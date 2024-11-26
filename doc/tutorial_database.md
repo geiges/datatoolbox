@@ -50,14 +50,6 @@ The "inventory.csv" does contain all tables from all sourcess combined and is us
 for specific tables. Each time a source is added, changed or removed, the inventory.csv is updated
 to represent the new current database state. Each state is tracked via git commits and.
 
-When using data from the datashelf, datatoolbox verifies that the individual 
-database git states do match the once listed in the overall repository. Thus, some 
-incidence, local changes or bug might break the consistency of the databases . The following
-issues might arries that will make datatoolbox stop working or prevent access to individual 
-data sources:
-- Uncommited changes in the main repository or individual source repositories
-- Different git hash of a local data source than in the main sources.csv
-- Errorenous table meta in "inventory.csv"
 
 
 ## 3) Organising data in individual sources (data sets)
@@ -86,7 +78,7 @@ a source_inventory csv file and a folder containing the individual datatable csv
 ```
 
 
-## 3) Sharing data sources with other users
+## 4) Sharing data sources with other users
 Datatoolbox does monitor dataset versions locally and in the shared online repository using 
 tags. The following functionality allow to check for new data sources, identify updated data and
 allows to contrinbute and share new data or updates.
@@ -146,6 +138,33 @@ are reproducable. In order to to this, datatoolbox will raise Exceptions in
 serveral occations:
  - Local changes in the main repository
 
+## 5) Fixing errors in the database
+When using data from the datashelf, datatoolbox verifies that the individual 
+database git states do match the once listed in the overall repository. Thus, some 
+incidence, local changes or bug might break the consistency of the databases . The following
+issues might arries that will make datatoolbox stop working or prevent access to individual 
+data sources:
+- Uncommited changes in the main repository or individual source repositories
+- Different git hash of a local data source than in the main sources.csv
+- Errorenous table meta in "inventory.csv"
+
+For some errors, dt.admin does offer some limited solution strategies:
+
+```
+dt.admin.fix_brocken_DB(sourceID, how):
+
+    how = "commmit_source_changes" # commits all changes in source and integrates new hash in main
+    # Only reverts all local changes in source repo using "git reset --hard"  
+
+    how = "reset_source_revision":
+    # Resets source to version in main repository.
 
 
+    how == "fix_sources_inventory": 
+    # Restores the data respository based on the last working git hash in the inventory file.
+    # After a successfulr restorations, datatoolbox need to be imported from scratch. For notebooks
+    # the restart of the python kernel might be required.
+
+
+```
 

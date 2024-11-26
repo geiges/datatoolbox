@@ -85,8 +85,11 @@ def fix_brocken_DB(sourceID, how=None):
     ----------
     sourceID : str
         Source to be fixed after a manual chagne
-    fix_what : str
-        What to fix - options are currently only "sources.csv".
+    how : str
+        how to try to fix the error. Options are:
+            - commmit_source_changes
+            - reset_source_revision
+            - fix_sources_inventory
 
     Returns
     -------
@@ -94,8 +97,8 @@ def fix_brocken_DB(sourceID, how=None):
 
     """
 
-    if how == "commmit_source_changes":
-        _fix_commit_uncommited_changes_in_source(sourceID)
+    if how == "reset_source_changes":
+        _fix_reset_uncommited_changes_in_source(sourceID)
 
     elif how == "reset_source_revision":
         _fix_restore_source_revision_from_main(sourceID)
@@ -106,14 +109,14 @@ def fix_brocken_DB(sourceID, how=None):
     else:
         raise (
             Warning("""Nothing done. Use one of the options how=
-                      - "commmit_source_changes" 
+                      - "reset_source_changes" 
                       - "reset_source_revision"
                       - "fix_sources_inventory"
                       """)
         )
 
 
-def _fix_commit_uncommited_changes_in_source(sourceID):
+def _fix_reset_uncommited_changes_in_source(sourceID):
     """
     Fix source when uncommited changes prevend the normal use of datatoolbox database.
     All uncommited local changes will be removed using "git reset --hard"
@@ -195,7 +198,7 @@ def _fix_restore_source_revision_from_main(sourceID):
     """
     Restores the data respository based on the last working git hash in the inventory file.
     After a successfulr restorations, datatoolbox need to be imported from scratch. For notebooks
-    the restart of the kernal might be required.
+    the restart of the python kernel might be required.
 
     Parameters
     ----------
