@@ -24,5 +24,6 @@ tqdm
 treelib
 xarray>=2024.9.0
 xlsxwriter
+python3-sphinx
 sphinx_rtd_theme
 -e .
