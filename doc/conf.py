@@ -287,6 +287,14 @@ texinfo_documents = [
     ),
 ]
 
+html_theme = "sphinx_rtd_theme"
+html_static_path = ["_static"]
+html_logo = "figures/flavicon_main.png"
+html_theme_options = {
+    "logo_only": True,
+    "display_version": False,
+}
+
 # Documents to append as an appendix to all manuals.
 # texinfo_appendices = []
 
