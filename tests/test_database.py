@@ -247,7 +247,7 @@ def test_inconsitency_error():
         gitm._validateRepository("XYZ_2020")
 
     # fix
-    dt.admin.fix_brocken_DB("XYZ_2020", how="commmit_source_changes")
+    dt.admin.fix_brocken_DB("XYZ_2020", how="fix_sources_inventory")
     gitm._validateRepository("XYZ_2020")
 
 
