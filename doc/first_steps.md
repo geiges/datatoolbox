@@ -9,7 +9,7 @@ The data itself is not stored or installed with datatoolbox. The data is separat
 
 # Working with datatoolbox
 
-Each individual data that is stored in the database is identified by a table ID. This ID is unique is constructed as the based on three attributes. variable, pathway and source. 
+Each individual data that is stored in the database is identified by a table ID. This ID is unique and constructed based on three attributes: variable, pathway and source. 
 
 The **variable** describes the physical and societal kind of the data. It consists of the physical entity and the category (optional) and is merged as stings using the pipe "|".
 
@@ -63,7 +63,7 @@ The inventory is pandas DataFrame containing the following meta data:'variable',
 
 Each row represents one data table and the index gives the unique tableIDs. The inventory can be accessed by : dt.inventory()
 
-Normal pandas command can be used:
+Normal pandas commands can be used:
 
 - Show columns: print(dt.inventory().columns)
 - Show head of table: print(dt.inventory().head())
@@ -78,7 +78,7 @@ Datatables that contain the search string
 dt.findp(variable ='', entity='', category='', scenario ='', model='' source='')
 ```
 Two find functions are currently available:
-- dt.findp : Finds mathces according to patterns
+- dt.findp : Finds matches according to patterns
 - dt.findc : Finds matches that contain the given strings
 
 
@@ -108,7 +108,7 @@ print(res.entity.unique())
 ```
 
 
-```
+
 ## Handling sources:
 
 Import a new source form remote (e.g. gitlab)
@@ -213,7 +213,7 @@ iamDataFrame = res.as_wide_dataframe()
 ### PyIAM
 ```
 res = dt.findp(source='PRIMAP_2019')
-iamDataFrame = res.as_pyam(
+iamDataFrame = res.as_pyam()
 ```
 ### XArray
 ```
