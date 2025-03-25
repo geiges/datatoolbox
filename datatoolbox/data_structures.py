@@ -1617,6 +1617,7 @@ class TableSet(dict):
         )
 
         idf.meta = meta
+        idf.exclude=False
         # idf.reset_exclude()
 
         return idf
