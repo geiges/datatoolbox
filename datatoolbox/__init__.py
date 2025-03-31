@@ -26,7 +26,6 @@ from . import database
 from . import indexing
 from . import indexing as idx
 from . import interfaces
-from . import init_tools
 from . import mapping
 from . import naming_convention
 from . import patches
