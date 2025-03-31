@@ -17,7 +17,26 @@ Authors: Andreas Geiges
 
 """
 
+from . import admin
+from . import config
+from . import converters
+from . import core
+from . import data_structures
+from . import database
+from . import indexing
+from . import indexing as idx
+from . import interfaces
+from . import init_tools
+from . import mapping
+from . import naming_convention
+from . import patches
+from . import sets
+from . import util
 from . import version
+
+from .data_structures import DataSet, Datatable, TableSet, read_csv
+from .sets import PATHWAYS, REGIONS, SCENARIOS
+
 
 __version__ = version.__version__
 import time
@@ -27,7 +46,6 @@ all_tt = time.time()
 import os
 
 tt = time.time()
-from . import config
 
 print = config.print
 
@@ -41,7 +59,6 @@ if config.DEBUG:
 
 try:
     tt = time.time()
-    from . import database
 
     if config.DEBUG:
         print("Database import in {:2.4f} seconds".format(time.time() - tt))
@@ -64,12 +81,10 @@ if config.DEBUG:
     print("Interfaces loaded in {:2.4f} seconds".format(time.time() - tt))
 
 tt = time.time()
-from . import util as util
 
 if config.DEBUG:
     print("Utils loaded in {:2.4f} seconds".format(time.time() - tt))
 
-from . import admin as admin
 
 # tt = time.time()
 
@@ -78,7 +93,6 @@ from . import admin as admin
 
 # %% DATA STRUCTURES
 tt3 = time.time()
-from .data_structures import DataSet, Datatable, TableSet, read_csv
 
 if config.DEBUG:
     print("Data structures loaded in {:2.4f} seconds".format(time.time() - tt3))
@@ -91,9 +105,6 @@ if config.DEBUG:
 # %% SETS
 # Predefined sets for regions and scenrarios
 
-# %% indexing
-from . import indexing as idx
-from .sets import PATHWAYS, REGIONS, SCENARIOS
 
 # %% UNITS
 
