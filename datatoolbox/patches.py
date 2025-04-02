@@ -8,8 +8,7 @@ Created on Wed Feb 17 11:07:40 2021
 
 import os
 import shutil
-
-# import config
+from appdirs import user_data_dir
 
 
 # %% patch 0.4.5
@@ -42,7 +41,6 @@ def patch_045_update_personal_config(personal):
 
 # %% patch 0.4.7
 def patch_047_move_config_file():
-    from appdirs import user_data_dir
 
     appname = "datatoolbox"
     appauthor = "ageiges"
@@ -65,38 +63,6 @@ def patch_047_move_config_file():
         print("removing old settings folder")
         # os.remove(os.path.join(os.path.dirname(__file__), 'settings', 'personal.py'))
         shutil.rmtree(os.path.join(os.path.dirname(__file__), "settings"))
-
-
-# %% patch 0.5
-# def patch_050_source_tracking(personal):
-#     from appdirs import user_data_dir
-
-#     appname = "datatoolbox"
-#     appauthor = "ageiges"
-#     CONFIG_DIR = user_data_dir(appname, appauthor)
-
-#     fin = open(os.path.join(CONFIG_DIR, "personal.py"), "r")
-#     lines = fin.readlines()
-#     fin.close()
-#     # os.makedirs(os.path.join(config.MODULE_PATH, 'settings'),exist_ok=True)
-#     fout = open(os.path.join(CONFIG_DIR, "personal.py"), "w")
-
-#     for line in lines:
-#         if line.endswith("\n"):
-#             outLine = line
-#         else:
-#             outLine = line + "\n"
-
-#         fout.write(outLine)
-#     # add it to old personal config
-#     outLine = "last_checked_remote = None"
-#     fout.write(outLine)
-#     fout.close()
-
-#     config.last_checked_remote = None
-
-#     return personal
-
 
 def patch_050_update_sources_csv(coreDB):
     # update columns

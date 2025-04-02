@@ -11,6 +11,7 @@ import re
 
 import numpy as np
 import pandas as pd
+from hdx.location.country import Country
 
 from . import config as conf
 
@@ -235,7 +236,6 @@ countries = CountryMapping(conf.PATH_TO_MAPPING)
 
 
 def initializeCountriesFromData():
-    from hdx.location.country import Country
 
     mappingDf = pd.read_csv(conf.MAPPING_FILE_PATH, index_col=0)
     continentDf = pd.read_csv(conf.CONTINENT_FILE_PATH, index_col=0)

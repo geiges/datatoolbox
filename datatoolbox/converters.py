@@ -11,6 +11,9 @@ from time import time
 import numpy as np
 import pandas as pd
 import xarray as xr
+import pyam
+
+import datatoolbox as dt
 
 # import pyam
 from tqdm import tqdm
@@ -348,7 +351,6 @@ def to_pyam(data):
     pyam.IamDataFrame
 
     """
-    import pyam
 
     if isinstance(data, xr.Dataset):
         wdf = _xDataSet_to_wide_dataframe(data)
@@ -399,7 +401,6 @@ def to_tableset(data, additional_meta=dict()):
     None.
 
     """
-    import pyam
 
     if isinstance(data, pd.DataFrame):
         data = data.reset_index()
@@ -547,7 +548,6 @@ def to_xdataset(
     dimensions=["model", "scenario", "region", "time"],
     stacked_dims={"pathway": ("model", "scenario")},
 ):
-    import pyam
 
     if isinstance(data, pd.DataFrame):
         # wide dataframe
@@ -580,7 +580,6 @@ def to_xdataset(
 
 # %%
 if __name__ == "__main__":
-    import datatoolbox as dt
 
     xdata = dt.findp(
         variable=[

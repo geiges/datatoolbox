@@ -22,6 +22,11 @@ import numpy as np
 import pandas as pd
 import tqdm
 
+from tabulate import tabulate
+from .tools import xarray
+from shutil import copyfile
+import subprocess
+from pandas.api.types import is_integer_dtype
 from . import config, core
 
 tt3 = time.time()
@@ -380,7 +385,6 @@ class Database:
         """
         Returns a list of available sources and meta data
         """
-        from tabulate import tabulate
 
         remote_repo_path = os.path.join(
             config.PATH_TO_DATASHELF, "remote_sources", "source_states.csv"
@@ -493,7 +497,6 @@ class Database:
         matches : pd.Series
         Mask for selecting matched rows
         """
-        from .tools import xarray
 
         # filter by columns and list of values
         keep = True
@@ -699,7 +702,6 @@ class Database:
         Stops the logging process of datatables and return the list of loaded
         table IDs for more processing.
         """
-        import copy
 
         config.logTables = False
         outList = copy.copy(core.LOG["tableIDs"])
@@ -748,8 +750,6 @@ class Database:
         """
         Function to save a list of tables to disk as csv files.
         """
-        import os
-        from shutil import copyfile
 
         for ID in IDList:
             pathToFile = self._getTableFilePath(ID)
@@ -1058,7 +1058,6 @@ class Database:
         #     raise(BaseException('Sorry, regions in table {}: {} do not exist'.format(datatable, invalidSpatialIDs)))
 
         # check that the time colmns are years
-        from pandas.api.types import is_integer_dtype
 
         if not is_integer_dtype(datatable.columns):
             raise (
@@ -1297,7 +1296,6 @@ class GitRepository_Manager:
         return repo.commit().hexsha
 
     def _ssh_agent_running(self):
-        import subprocess
 
         proc = subprocess.Popen(["ssh-add -l"], stdout=subprocess.PIPE, shell=True)
         (out, err) = proc.communicate()
@@ -1589,8 +1587,6 @@ class GitRepository_Manager:
 
                 except Exception:
                     print("Could not check online data repository")
-                    import traceback
-
                     traceback.print_exc()
             else:
                 print("No remote init while pytesting detected")
@@ -1872,7 +1868,6 @@ class GitRepository_Manager:
         host = config.DATASHELF_REMOTE.split(":")[0]
         print(f"Testing connection to host {host}")
         cmd = f"ssh -T {host}"
-        import subprocess
 
         retcode = subprocess.call(cmd, shell=True)
         if retcode == 0:

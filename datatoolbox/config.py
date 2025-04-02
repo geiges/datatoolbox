@@ -8,6 +8,7 @@ Created on Fri Mar  1 14:15:56 2019
 
 import os
 import platform
+from datetime import datetime
 
 OS = platform.system()  #'win32' , linux, #Darwin
 
@@ -136,7 +137,6 @@ else:
 
 
 if DEBUG:
-    from datetime import datetime
 
     old_print = print
 

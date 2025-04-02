@@ -8,20 +8,23 @@ Created on Fri May 15 12:01:06 2020
 
 import os
 import platform
+from pathlib import Path
+import tkinter as tk
+from tkinter import filedialog, simpledialog
+
 
 import git
 import pandas as pd
+import numpy as np
+import git
+import datatoolbox as dt
+from datatoolbox import config
 
 OS = platform.system()
 import shutil
 import subprocess
 
-import git
-
-import datatoolbox as dt
-
-# from . import config
-from datatoolbox import config
+from . import config
 
 
 def create_empty_datashelf(path_to_datashelf, force_new=False):
@@ -40,7 +43,7 @@ def create_empty_datashelf(path_to_datashelf, force_new=False):
     None.
 
     """
-    from . import config
+    
 
     _create_empty_datashelf(
         path_to_datashelf,
@@ -131,7 +134,6 @@ def _fix_reset_uncommited_changes_in_source(sourceID):
     None.
 
     """
-    from . import config
 
     git_manager = dt.database.GitRepository_Manager(config, debugmode=True)
     repo = git_manager.get_source_repo_failsave(sourceID)
@@ -279,8 +281,6 @@ def _create_empty_datashelf(
     Private function to create empty datashelf without propper
     init of config
     """
-    import os
-    from pathlib import Path
 
     path = Path(path_to_datashelf)
 
@@ -322,8 +322,6 @@ def _create_empty_datashelf(
 def _open_dialog_for_user():
     # Linux
     if OS == "Linux":
-        import tkinter as tk
-        from tkinter import filedialog, simpledialog
 
         ROOT = tk.Tk()
         ROOT.withdraw()
@@ -354,7 +352,6 @@ def _open_dialog_for_user():
 
 
 def create_personal_setting(modulePath, OS, userName=None, file_path_variable=None):
-    from . import config
 
     os.makedirs(config.CONFIG_DIR, exist_ok=True)
 
@@ -375,7 +372,6 @@ def create_personal_setting(modulePath, OS, userName=None, file_path_variable=No
 
 
 def create_initial_config(module_path, config_path, write_config=True):
-    import git
 
     fin = open(os.path.join(module_path, "data", "personal_template.py"), "r")
 
@@ -399,7 +395,6 @@ def create_initial_config(module_path, config_path, write_config=True):
 
 
 def change_personal_config(userName=None, file_path_variable=None):
-    #    from .tools.install_support import create_personal_setting
     modulePath = os.path.dirname(__file__) + "/"
     create_personal_setting(modulePath, OS, userName, file_path_variable)
 
@@ -408,7 +403,6 @@ def _create_test_tables():
     """
     Creates tables in the database for testing
     """
-    import numpy as np
 
     data = np.ones([4, 5])
 
@@ -478,8 +472,6 @@ def set_autoload_source(boolean):
     None.
 
     """
-    from . import config
-
     config.AUTOLOAD_SOURCES = boolean
 
     fin = open(os.path.join(config.CONFIG_DIR, "personal.py"), "r")
@@ -505,10 +497,7 @@ def set_autoload_source(boolean):
 
 
 def switch_database_to_testing(force_new_DB=False):
-    from . import config
 
-    #    from datatoolbox.tools.install_support import create_initial_config
-    #
     _, sandboxPath, READ_ONLY, DEBUG = create_initial_config(
         config.MODULE_PATH, config_path=config.CONFIG_DIR, write_config=False
     )

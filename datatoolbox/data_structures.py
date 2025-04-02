@@ -16,10 +16,16 @@ from collections.abc import Iterable
 from copy import copy, deepcopy
 from time import time
 
-import matplotlib.pylab as plt
+import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import xarray as xr
+from scipy import interpolate
+
+import pyam
+from pyam import IamDataFrame
+
+from pandas_indexing import *
 
 # from . import tools
 from . import config, converters, core, indexing, util
@@ -342,8 +348,6 @@ class Datatable(pd.DataFrame):
 
         Returns the result, but does not inplace add it.
         """
-        # from datatoolbox.tools.for_datatables import aggregate_region
-
         return aggregate_region(self, mapping, skipna)
 
     def append(self, other, **kwargs):
@@ -518,7 +522,6 @@ class Datatable(pd.DataFrame):
             Datatable with original unit and related meta data.
 
         """
-        import pyam
 
         if kwargs:
             idf = idf.filter(**kwargs)
@@ -712,7 +715,6 @@ class Datatable(pd.DataFrame):
             DESCRIPTION.
 
         """
-        from pyam import IamDataFrame
 
         meta = {**self.meta, **kwargs}
 
@@ -758,31 +760,6 @@ class Datatable(pd.DataFrame):
 
         return indexing.slim_index(self)
 
-    # def to_multi_index_dataframe(self,
-    #                         exclude_meta =['ID', 'creator', 'source_name','source_year'],
-    #                         use_index_names = None):
-    #     """
-    #     Return a new datatable with a mult-index that has all meta data assigned
-
-    #     Parameters
-    #     -------
-    #     exclude_meta: optinal list of meta keys that should be ignored
-    #     Returns
-    #     -------
-    #     Datatable
-    #         New Datatable with multi_index and not meta data.
-
-    #     """
-
-    #     from pandas_indexing import assignlevel
-
-    #     if use_index_names is None:
-    #         meta_for_index = {x: self.meta[x] for x in sorted(self.meta.keys()) if not x in exclude_meta}
-    #     else:
-    #         meta_for_index = {x: self.meta[x] for x in sorted(use_index_names) if x!='region' }
-
-    #     return assignlevel(self.copy(), **meta_for_index)
-
     def to_multi_index_dataframe(
         self,
         meta_keys=None,
@@ -801,8 +778,6 @@ class Datatable(pd.DataFrame):
                 New Datatable with multi_index and not meta data.
 
         """
-
-        from pandas_indexing import assignlevel
 
         if meta_keys is None:
             meta_for_index = {
@@ -873,8 +848,6 @@ class Datatable(pd.DataFrame):
             Interpolated dataframe.
 
         """
-        # from datatoolbox.tools.for_datatables import interpolate
-
         if add_missing_years:
             for col in list(range(self.columns.min(), self.columns.max() + 1)):
                 if col not in self.columns:
@@ -1588,7 +1561,6 @@ class TableSet(dict):
         return long_df
 
     def to_pyam(self):
-        import pyam
 
         long_table = self.copy(deep=True).to_LongTable()
         long_table.index.name = None
@@ -1722,245 +1694,7 @@ class DataSet(xr.Dataset):
 
     @classmethod
     def from_query(cls, query, stacked_dims={"pathway": ("model", "scenario")}):
-        # dimensions = ['model', 'scenario', 'region', 'variable', 'source', 'unit']
-        # data = query.as_wide_dataframe(meta_list=dimensions)
         return load_as_xdataset(query, stacked_dims=stacked_dims)
-        # return cls.from_wide_dataframe(data, meta=None, stacked_dims=stacked_dims)
-
-
-# class Visualization:
-#     """
-#     This class addes handy built-in visualizations to datatables
-#     """
-
-#     def __init__(self, df):
-#         self.df = df
-
-#     def availability(self, regions=None):
-#         if regions is not None:
-#             available_regions = self.df.index.intersection(regions)
-
-#             data = self.df.loc[available_regions, :]
-#         else:
-#             data = self.df
-
-#             availableRegions = data.index[~data.isnull().all(axis=1)]
-#         # print(availableRegions)
-#         plt.pcolormesh(data, cmap="RdYlGn_r")
-#         self._formatTimeCol()
-#         self._formatSpaceCol(data.index)
-#         return available_regions
-
-#     def _formatTimeCol(self):
-#         years = self.df.columns.values
-
-#         dt = int(len(years) / 10) + 1
-
-#         xTickts = np.array(range(0, len(years), dt))
-#         plt.xticks(xTickts + 0.5, years[xTickts], rotation=45)
-#         print(xTickts)
-
-#     def _formatSpaceCol(self, regions=None):
-#         if regions is None:
-#             locations = self.df.index.values
-#         else:
-#             locations = np.asarray(list(regions))
-
-#         # dt = int(len(locations) / 10)+1
-#         dt = 1
-#         yTickts = np.array(range(0, len(locations), dt))
-#         plt.yticks(yTickts + 0.5, locations[yTickts])
-
-#     def plot(self, **kwargs):
-#         if "ax" not in kwargs.keys():
-#             if "ID" in self.df.meta.keys():
-#                 fig = plt.figure(self.df.meta["ID"])
-#             else:
-#                 fig = plt.figure("unkown")
-#             ax = fig.add_subplot(111)
-#             kwargs["ax"] = ax
-#         self.df.T.plot(**kwargs)
-#         # print(kwargs['ax'])
-#         # super(Datatable, self.T).plot(ax=ax)
-#         kwargs["ax"].set_title(self.df.meta["entity"])
-#         kwargs["ax"].set_ylabel(self.df.meta["unit"])
-
-#     def html_line(self, fileName=None, paletteName="Category20", returnHandle=False):
-#         from bokeh.io import show
-#         from bokeh.plotting import figure
-#         from bokeh.resources import CDN
-#         from bokeh.models import ColumnDataSource
-#         from bokeh.embed import file_html
-#         from bokeh.embed import components
-#         from bokeh.palettes import all_palettes
-#         from bokeh.models import Legend
-
-#         tools_to_show = "box_zoom,save,hover,reset"
-#         plot = figure(
-#             plot_height=600,
-#             plot_width=900,
-#             toolbar_location="above",
-#             tools_to_show=tools_to_show,
-#             # "easy" tooltips in Bokeh 0.13.0 or newer
-#             tooltips=[("Name", "$name"), ("Aux", "@$name")],
-#         )
-#         # plot = figure()
-
-#         # source = ColumnDataSource(self)
-#         palette = all_palettes[paletteName][20]
-
-#         df = pd.DataFrame([], columns=["year"])
-#         df["year"] = self.df.columns
-#         for spatID in self.df.index:
-#             df.loc[:, spatID] = self.df.loc[spatID].values
-#             df.loc[:, spatID + "_y"] = self.df.loc[spatID].values
-
-#         source = ColumnDataSource(df)
-#         legend_it = list()
-#         import datatoolbox as dt
-
-#         for spatID, color in zip(self.df.index, palette):
-#             #            coName = mapp.countries.codes.name.loc[spatID]
-#             coName = dt.mapp.nameOfCountry(spatID)
-#             # plot.line(x=self.columns, y=self.loc[spatID], source=source, name=spatID)
-#             c = plot.line(
-#                 "year",
-#                 spatID + "_y",
-#                 source=source,
-#                 name=spatID,
-#                 line_width=2,
-#                 line_color=color,
-#             )
-#             legend_it.append((coName, [c]))
-#         plot.legend.click_policy = "hide"
-#         legend = Legend(items=legend_it, location=(0, 0))
-#         legend.click_policy = "hide"
-#         plot.add_layout(legend, "right")
-#         html = file_html(plot, CDN, "my plot")
-
-#         if returnHandle:
-#             return plot
-
-#         if fileName is None:
-#             show(plot)
-#         else:
-#             with open(fileName, "w") as f:
-#                 f.write(html)
-
-#     def to_map(self, coList=None, year=None):
-#         # %%
-#         import matplotlib.pyplot as plt
-#         import cartopy.io.shapereader as shpreader
-#         import cartopy.crs as ccrs
-#         import matplotlib
-
-#         df = self.df
-#         if year is None:
-#             year = self.df.columns[-1]
-#         if coList is not None:
-#             df = df.loc[coList, year]
-#         cmap = matplotlib.cm.get_cmap("RdYlGn")
-
-#         #        rgba = cmap(0.5)
-#         norm = matplotlib.colors.Normalize(
-#             vmin=df.loc[:, year].min(), vmax=df.loc[:, year].max()
-#         )
-#         if "ID" in list(df.meta.keys()):
-#             fig = plt.figure(figsize=[8, 5], num=self.df.ID)
-#         else:
-#             fig = plt.figure(figsize=[8, 5])
-#         ax = plt.axes(projection=ccrs.PlateCarree())
-#         #        ax.add_feature(cartopy.feature.OCEAN)
-
-#         shpfilename = shpreader.natural_earth(
-#             resolution="110m", category="cultural", name="admin_0_countries"
-#         )
-#         reader = shpreader.Reader(shpfilename)
-#         countries = reader.records()
-
-#         for country in countries:
-#             if country.attributes["ISO_A3_EH"] in df.index:
-#                 ax.add_geometries(
-#                     country.geometry,
-#                     ccrs.PlateCarree(),
-#                     color=cmap(norm(df.loc[country.attributes["ISO_A3_EH"], year])),
-#                     label=country.attributes["ISO_A3_EH"],
-#                     edgecolor="white",
-#                 )
-#         #            else:
-#         #                ax.add_geometries(country.geometry, ccrs.PlateCarree(),
-#         #                                  color = '#405484',
-#         #                                  label=country.attributes['ISO_A3_EH'])
-#         #        plt.title('Countries that accounted for 95% of coal emissions in 2016')
-
-#         ax2 = fig.add_axes([0.10, 0.05, 0.85, 0.05])
-#         #        norm = matplotlib.colors.Normalize(vmin=0,vmax=2)
-#         cb1 = matplotlib.colorbar.ColorbarBase(
-#             ax2, cmap=cmap, norm=norm, orientation="horizontal"
-#         )
-#         cb1.set_label(self.df.meta["unit"])
-#         plt.title(self.df.meta["entity"])
-#         plt.show()
-
-#     #        plt.colorbar()
-
-#     def html_scatter(self, fileName=None, paletteName="Category20", returnHandle=False):
-#         from bokeh.io import show
-#         from bokeh.plotting import figure
-#         from bokeh.resources import CDN
-#         from bokeh.models import ColumnDataSource
-#         from bokeh.embed import file_html
-#         from bokeh.embed import components
-#         from bokeh.palettes import all_palettes
-#         from bokeh.models import Legend
-
-#         tools_to_show = "box_zoom,save,hover,reset"
-#         plot = figure(
-#             plot_height=600,
-#             plot_width=900,
-#             toolbar_location="above",
-#             tools=tools_to_show,
-#             # "easy" tooltips in Bokeh 0.13.0 or newer
-#             tooltips=[("Name", "$name"), ("Aux", "@$name")],
-#         )
-#         # plot = figure()
-
-#         # source = ColumnDataSource(self)
-#         palette = all_palettes[paletteName][20]
-
-#         df = pd.DataFrame([], columns=["year"])
-#         df["year"] = self.df.columns
-
-#         for spatID in self.df.index:
-#             df.loc[:, spatID] = self.df.loc[spatID].values
-#             df.loc[:, spatID + "_y"] = self.df.loc[spatID].values
-
-#         source = ColumnDataSource(df)
-#         legend_it = list()
-#         import datatoolbox as dt
-
-#         for spatID, color in zip(self.df.index, palette):
-#             coName = dt.mapp.countries.codes.name.loc[spatID]
-#             # plot.line(x=self.columns, y=self.loc[spatID], source=source, name=spatID)
-#             c = plot.circle(
-#                 "year", spatID + "_y", source=source, name=spatID, color=color
-#             )
-#             legend_it.append((coName, [c]))
-
-#         legend = Legend(items=legend_it, location=(0, 0))
-#         legend.click_policy = "hide"
-#         plot.add_layout(legend, "right")
-#         # p.circle(x, y, size=10, color='red', legend='circle')
-#         plot.legend.click_policy = "hide"
-#         html = file_html(plot, CDN, "my plot")
-
-#         if returnHandle:
-#             return plot
-#         if fileName is None:
-#             show(plot)
-#         else:
-#             with open(fileName, "w") as f:
-#                 f.write(html)
 
 
 def _try_number_format(x):
@@ -2347,8 +2081,6 @@ def interpolate(datatable: Datatable, method: str = "linear"):
     datatable = copy(datatable)
 
     if method == "linear":
-        import numpy as np
-        from scipy import interpolate
 
         if pd.api.types.is_datetime64_any_dtype(datatable.columns.dtype):
             xData = (

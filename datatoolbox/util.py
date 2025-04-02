@@ -664,8 +664,6 @@ def yearsColumnsOnly(index):
 
 
 def _create_sandbox_tables(sourceID, random_seed):
-    #    import datatoolbox as dt
-    import numpy as np
 
     np.random.seed(1)
 

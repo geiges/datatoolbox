@@ -8,6 +8,10 @@ Created on Tue Dec 22 09:54:20 2020
 
 # %% Import
 import pandas as pd
+import pdfkit
+import re
+import numpy as np
+from IPython.display import HTML
 
 # %%Defintions
 _dataFrameStyle = """
@@ -32,11 +36,6 @@ def _HTML_with_style(df, style=None, random_id=None):
     """
     Generates HTML code based on a dataframe using a given styple format
     """
-
-    import re
-
-    import numpy as np
-    from IPython.display import HTML
 
     df_html = df.to_html(escape=False)
 
@@ -63,17 +62,6 @@ def _HTML_with_style(df, style=None, random_id=None):
 
     df_html = re.sub(r"<table", r"<table id=%s " % random_id, df_html)
 
-    #    html_string = '''
-    #        <html>
-    #          <head><title>HTML Pandas Dataframe with CSS</title></head>
-    #          <link rel="stylesheet" type="text/css" href="df_style.css"/>
-    #          <body>
-    #          <h1>{heading}</h1>
-    #            {table}
-    #          </body>
-    #        </html>.
-    #        '''
-    # df_html = html_string.format(table=df_html, heading=heading)
     return HTML(style + df_html)
 
 
@@ -303,6 +291,5 @@ class HTML_File:
 
 def export_to_pdf(dataframe, fileName):
     html = _html.export_to_html(dataframe)
-    import pdfkit
 
     pdfkit.from_string(html, fileName)

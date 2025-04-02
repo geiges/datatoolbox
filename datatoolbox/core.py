@@ -10,18 +10,23 @@ in various locations and tools.
 from __future__ import absolute_import, division, print_function
 
 from . import config
+import pint
+import warnings
+import importlib
+import types
+from copy import copy
+from treelib import Tree as _Tree
+import time
+import re
+import numpy as np
+import pandas as pd
+from . import naming_convention
 
 print = config.print
 
-import time
-
 tt = time.time()
 
-import re
-
 np_pd_t = time.time()
-import numpy as np
-import pandas as pd
 
 if config.DEBUG:
     print(
@@ -30,23 +35,12 @@ if config.DEBUG:
         )
     )
 
-
-from . import naming_convention
-
 pix_tt = time.time()
 
 if config.DEBUG:
     print(
         "└-- pandas indexing imported in {:2.4f} seconds".format(time.time() - pix_tt)
     )
-
-# import pint
-
-import importlib
-import types
-from copy import copy
-
-from treelib import Tree as _Tree
 
 if config.DEBUG:
     print("└-- Core import in {:2.4f} seconds".format(time.time() - tt))
@@ -195,8 +189,6 @@ class Unit_Registry:
         if ur is None:
             ur = self.ur
 
-        import pint
-
         # if not isinstance(string, str):
         #     string = str(string)
         # capture if already is pint unit
@@ -237,7 +229,6 @@ class Unit_Registry:
         """
 
         if context == "GWPAR4":
-            import warnings
 
             warnings.warn(
                 'The context "AR4GWP" is depricated. Pleases use "AR4GWP100" instead'
@@ -727,7 +718,6 @@ def getUnit(string, ur=None):
     """
     if ur is None:
         ur = unit_registry.ur
-    import pint
 
     # if not isinstance(string, str):
     #     string = str(string)
@@ -813,7 +803,6 @@ def conversionFactor(unitFrom, unitTo, context=None):
     """
 
     if context == "GWPAR4":
-        import warnings
 
         warnings.warn(
             'The context "AR4GWP" is depricated. Pleases use "AR4GWP100" instead'

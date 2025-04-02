@@ -9,12 +9,11 @@ toolbox for datatables
 @author: ageiges
 """
 
+# DO WE NEED THIS ANYWAY?
+
 from copy import copy
 
 import numpy as np
 import pandas as pd
-
-# from . import config
 import datatoolbox as dt
 
-# %%
