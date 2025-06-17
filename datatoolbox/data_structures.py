@@ -21,6 +21,8 @@ import numpy as np
 import pandas as pd
 import xarray as xr
 from scipy import interpolate
+from typing import Union, Iterable
+
 
 import pyam
 from pyam import IamDataFrame
@@ -2359,7 +2361,8 @@ def key_set_to_xdataset(
 
 
 def get_dimensions(
-    table_iterable: [TableSet, Iterable[Datatable]], dimensions: Iterable[str]
+    table_iterable: Union[TableSet, Iterable[Datatable]],
+    dimensions: Iterable[str]
 ):
     """
     Compute dimensions of a multiple datatables.
