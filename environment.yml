@@ -1,33 +1,37 @@
 name: datatoolbox
+channels:
+  - conda-forge
 dependencies:
-- appdirs
-- pandas>2.0.0
-- regex
-- numpy==1.26.4
-- gitpython
-- openscm-units>0.5
-- pint
-- pycountry
-- fuzzywuzzy
-- tqdm
-- matplotlib==3.7.0
-- openpyxl
-- pyam-iamc>=3.0.0
-- networkx>=2.4
-- xarray>=2024.0.0
-- pint-xarray
-- deprecated
-- ratelimit
-- pytest
-- black
-- pylint
-- pip
-- xlsxwriter
-- tabulate
-- python-docx
-- pyarrow
-- pip:
-  - python-calamine
-  - pandas_indexing
-  - hdx-python-country
-  - -e .
+  - python=3.11
+  - appdirs
+  - pandas>2.0.0
+  - regex
+  - numpy=1.26.4
+  - gitpython
+  - openscm-units>0.5
+  - pint
+  - pycountry
+  - fuzzywuzzy
+  - tqdm
+  - matplotlib=3.7.0
+  - openpyxl
+  - pyam-iamc>=3.0.0
+  - networkx>=2.4
+  - xarray>=2024.0.0
+  - pint-xarray
+  - deprecated
+  - ratelimit
+  - pytest
+  - black
+  - pylint
+  - pip
+  - xlsxwriter
+  - tabulate
+  - python-docx
+  - pyarrow
+  - pdfkit
+  - pip:
+      - python-calamine
+      - pandas_indexing
+      - hdx-python-country
+      - -e .
