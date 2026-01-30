@@ -1611,6 +1611,9 @@ class GitRepository_Manager:
             )
         except Exception:
             print("failed.")
+            if config.DEBUG:
+                print(traceback.format_exc())
+                print("Failed to import source {}".format(repoName))
             try:
                 print("Try Cloning source via https...", end="")
                 url = config.DATASHELF_REMOTE_HTTPS + repoName + ".git"
